@@ -22,13 +22,6 @@ TubeReap is released under the **Unlicense** (public domain); see
 
 See `PLAN.md` for the architecture, module breakdown and roadmap.
 
-## Android app
-
-A ready-to-install APK is attached to the
-[v0.0.1A release](https://github.com/itsthazg/TubeReap/releases/tag/v0.0.1A)
-and kept at `android/TubeReap-0.0.1A.apk`. Build and install notes are in
-`android/README.md`.
-
 ## Website
 
 The project landing page lives at <https://itsthazg.github.io/TubeReap/>,
