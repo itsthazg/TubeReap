@@ -5,7 +5,7 @@
 - Renamed from DownTube to TubeReap (the old name was already taken by
   existing projects). Android package is now `com.tubereap.app`.
 
-## 1.0.0 — 2026-12-09
+## 0.0.1A (ALPHA) — 2026-12-09
 
 First stable release: the Rust `downtube` core, the Android app and the
 full web app described in `webapp/README.md`.
@@ -31,7 +31,7 @@ full web app described in `webapp/README.md`.
 
 ### Core (`rust/downtube`)
 
-- Version 1.0.0. MVP scope unchanged from `PLAN.md`: generic + Vimeo
+- Version 0.0.1A. MVP scope unchanged from `PLAN.md`: generic + Vimeo
   extractors, format selection, resume-capable HTTP downloader,
   a stable `--dump-json` format. YouTube extraction, HLS/DASH
   and ffmpeg post-processing remain out of scope for the core itself;
@@ -39,7 +39,7 @@ full web app described in `webapp/README.md`.
 
 ### Android
 
-- `versionName` 1.0.0 (versionCode 3), built with `android/build-apk.sh`.
+- `versionName` 0.0.1A (versionCode 2), built with `android/build-apk.sh`.
 - APK and signing key are no longer tracked in git (`*.apk`, `*.keystore`
   are ignored); keep a private backup of the keystore to ship updates.
 

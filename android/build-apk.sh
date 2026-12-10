@@ -8,8 +8,8 @@
 # android/android.jar (ignored by git). Override with ANDROID_JAR=/path.
 set -euo pipefail
 
-VERSION="1.0.0"
-VERSION_CODE="3"
+VERSION="0.0.1A"
+VERSION_CODE="2"
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/.." && pwd)"

@@ -34,6 +34,6 @@ reusing the `tubereap` core, where the browser pastes a media URL, lists
 formats and downloads through the server. It needs a running Rust server,
 so it cannot be hosted on GitHub Pages; see `webapp/README.md` to run it
 locally or deploy it for free (Cloudflare Tunnel, Render, VPS). Version
-1.0.0 (see `CHANGELOG.md`) can also fetch YouTube and other pages
+0.0.1A (see `CHANGELOG.md`) can also fetch YouTube and other pages
 server-side when external extraction tools are installed; see
 `webapp/README.md`.

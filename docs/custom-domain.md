@@ -45,4 +45,4 @@ curl -I https://tubereap.com
 curl https://tubereap.com/api/health
 ```
 
-Cả hai phải trả 200 và JSON `{"status":"ok","version":"1.0.0",...}`.
+Cả hai phải trả 200 và JSON `{"status":"ok","version":"0.0.1-alpha",...}`.
