@@ -20,6 +20,10 @@
     if (meta) {
       meta.setAttribute('content', theme === 'light' ? '#fdfdff' : '#120f11');
     }
+    var scheme = document.querySelector('meta[name="color-scheme"]');
+    if (scheme) {
+      scheme.setAttribute('content', theme === 'light' ? 'only light' : 'dark');
+    }
   }
 
   var stored = null;

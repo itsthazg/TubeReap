@@ -12,6 +12,7 @@
 <meta property="og:site_name" content="TubeReap">
 <meta property="og:locale" content="vi_VN">
 <meta name="theme-color" content="#120f11">
+<meta name="color-scheme" content="light dark">
 <link rel="canonical" href="https://itsthazg.github.io/TubeReap/">
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="stylesheet" href="styles.css">
@@ -23,8 +24,12 @@
     document.documentElement.dataset.theme = theme;
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', theme === 'light' ? '#fdfdff' : '#120f11');
+    var scheme = document.querySelector('meta[name="color-scheme"]');
+    if (scheme) scheme.setAttribute('content', theme === 'light' ? 'only light' : 'dark');
   } catch (e) {
     document.documentElement.dataset.theme = 'dark';
+    var scheme = document.querySelector('meta[name="color-scheme"]');
+    if (scheme) scheme.setAttribute('content', 'dark');
   }
 })();
 </script>
