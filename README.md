@@ -1,29 +1,26 @@
 # TubeReap
 
-TubeReap is an experimental Rust port of
-[youtube-dl](https://github.com/ytdl-org/youtube-dl), aiming to bring its
-video and audio downloading capabilities to a lightweight, modern Rust
-implementation.
+TubeReap is a lightweight media downloader written in Rust: paste a
+direct media link (or a page URL) and save the video or audio file to
+your device — no account, no installed extras, no tracking.
 
-Designed with Android and resource-constrained environments in mind,
-TubeReap prioritizes efficient resource usage, compatibility with Termux,
-and a development workflow that favors incremental validation over
+It ships as three pieces sharing one Rust core (`rust/tubereap`):
+
+- a CLI for Termux and constrained environments,
+- an Android app (`android/`),
+- a web app (`webapp/`): an Axum server with a React frontend styled
+  like Y2Mate, for downloading in the browser.
+
+Designed for Android and resource-constrained environments first:
+efficient resource usage, Termux compatibility, and validation over
 resource-intensive builds.
 
-The project aims to provide a maintainable, portable, and efficient
-alternative while progressively implementing the functionality of the
-original project.
+## License
 
-## Origin and license
+TubeReap is released under the **Unlicense** (public domain); see
+`LICENSE`.
 
-- Original source: youtube-dl, <https://github.com/ytdl-org/youtube-dl>,
-  commit `41b8560994f9c9a6d1591cd48e0b5d768634b100`.
-- youtube-dl is released under the **Unlicense** (public domain).
-- This port is also released under the Unlicense; see `LICENSE`.
-- Ported functions keep the original names and behavior and cite the
-  Python source path in their doc comments.
-
-See `PLAN.md` for the module breakdown, port order and testing strategy.
+See `PLAN.md` for the architecture, module breakdown and roadmap.
 
 ## Android app
 
@@ -44,5 +41,6 @@ reusing the `tubereap` core, where the browser pastes a media URL, lists
 formats and downloads through the server. It needs a running Rust server,
 so it cannot be hosted on GitHub Pages; see `webapp/README.md` to run it
 locally or deploy it for free (Cloudflare Tunnel, Render, VPS). Version
-1.0.0 (see `CHANGELOG.md`) adds an optional `yt-dlp` bridge so YouTube
-links download for real when `yt-dlp`/`ffmpeg` are installed server-side.
+1.0.0 (see `CHANGELOG.md`) can also fetch YouTube and other pages
+server-side when external extraction tools are installed; see
+`webapp/README.md`.

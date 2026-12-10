@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TubeReap — Tải media bằng Rust</title>
-<meta name="description" content="TubeReap là bản port Rust của youtube-dl: tải video và âm thanh từ liên kết trực tiếp, nhẹ và gọn trên Termux lẫn Android.">
+<meta name="description" content="TubeReap là công cụ tải video và âm thanh từ liên kết trực tiếp bằng Rust, nhẹ gọn trên Termux, Android và web.">
 <meta property="og:title" content="TubeReap — Tải media bằng Rust">
-<meta property="og:description" content="Bản port Rust của youtube-dl: nhẹ, gọn, chạy tốt trên Termux và Android.">
+<meta property="og:description" content="Công cụ tải video và âm thanh bằng Rust: nhẹ, gọn, chạy tốt trên Termux, Android và web.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://itsthazg.github.io/TubeReap/">
 <meta property="og:site_name" content="TubeReap">
@@ -73,9 +73,9 @@
     </div>
     <div class="shell hero-grid-inner">
       <div class="hero-copy">
-        <p class="eyebrow reveal"><span class="dot"></span> v0.0.1A · Alpha công khai</p>
+        <p class="eyebrow reveal"><span class="dot"></span> v1.0.0 · Chính thức</p>
         <h1 class="reveal">Tải media<br><span class="accent">bằng Rust.</span></h1>
-        <p class="lede reveal">TubeReap là bản port Rust của youtube-dl: tải video và âm thanh từ liên kết trực tiếp, gọn nhẹ trên Termux lẫn Android.</p>
+        <p class="lede reveal">TubeReap tải video và âm thanh từ liên kết trực tiếp về máy bạn, bằng một binary Rust gọn nhẹ trên Termux, Android và trình duyệt web.</p>
         <div class="hero-actions reveal">
           <a class="btn btn-primary" href="https://github.com/itsthazg/TubeReap" target="_blank" rel="noreferrer">
             <svg class="icon-fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2a9.8 9.8 0 0 0-3.1 19.1c.5.1.7-.2.7-.5v-1.8c-2.8.6-3.4-1.2-3.4-1.2-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.6 0 0 .8-.3 2.7 1a9.4 9.4 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .5 1.3.2 2.3.1 2.6.6.7 1 1.6 1 2.7 0 3.9-2.4 4.7-4.6 5 .4.3.7 1 .7 2v2.9c0 .3.2.6.7.5A9.8 9.8 0 0 0 12 2.2Z"/></svg>
@@ -86,7 +86,7 @@
         <ul class="hero-meta reveal">
           <li><span>01</span> Một binary Rust</li>
           <li><span>02</span> Giấy phép Unlicense</li>
-          <li><span>03</span> arm64-v8a</li>
+          <li><span>03</span> Web &amp; Android</li>
         </ul>
       </div>
 
@@ -239,8 +239,8 @@
       <div class="features">
         <article class="feature reveal">
           <span class="feature-icon"><svg viewBox="0 0 24 24"><path d="M8 5l-5 7 5 7M16 5l5 7-5 7"/></svg></span>
-          <h3>Port Rust của youtube-dl</h3>
-          <p>Giữ nguyên tên hàm và hành vi của bản gốc, mỗi hàm đều ghi chú đường dẫn mã Python nguồn.</p>
+          <h3>Lõi Rust thuần</h3>
+          <p>Toàn bộ phần trích xuất và tải tệp viết bằng Rust: chọn định dạng, tải tiếp khi đứt mạng, ghi tệp an toàn.</p>
         </article>
         <article class="feature reveal">
           <span class="feature-icon"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg></span>
@@ -264,8 +264,8 @@
         </article>
         <article class="feature reveal">
           <span class="feature-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2.4M12 19v2.4M2.6 12H5M19 12h2.4M5.6 5.6 7.3 7.3M16.7 16.7l1.7 1.7M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7"/></svg></span>
-          <h3>Sáng/tối, tiếng Việt</h3>
-          <p>Toàn bộ chữ hiển thị là tiếng Việt. Giao diện theo theme hệ thống, đổi ngay trong app.</p>
+          <h3>Sáng/tối, Anh/Việt</h3>
+          <p>Giao diện tiếng Anh mặc định, đổi sang tiếng Việt trong Cài đặt. Theme sáng/tối theo hệ thống hoặc chọn tay.</p>
         </article>
       </div>
     </div>
@@ -329,7 +329,7 @@
       <div class="section-head reveal">
         <p class="kicker">Phạm vi</p>
         <h2>Làm tốt phần cốt lõi<br>trước đã.</h2>
-        <p class="section-lede">TubeReap là bản port đang tiến hoá, không phải bản sao đầy đủ của youtube-dl. Dưới đây là ranh giới hiện tại.</p>
+        <p class="section-lede">TubeReap tập trung làm tốt phần cốt lõi trước: lấy media đúng định dạng, tải ổn định, bề mặt gọn gàng. Dưới đây là ranh giới hiện tại.</p>
       </div>
 
       <div class="scope-grid">
@@ -341,16 +341,16 @@
             <li>Tải tiếp, thử lại, xử lý 416</li>
             <li>Danh sách định dạng và chọn định dạng</li>
             <li>Chia sẻ liên kết, dán clipboard, giữ màn hình sáng</li>
+            <li>Web: YouTube và nhiều trang khác qua cầu nối trích xuất phía server</li>
           </ul>
         </article>
         <article class="scope-card scope-no reveal">
           <h3><span class="scope-icon"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span> Chưa có</h3>
           <ul>
-            <li>Ghép luồng bằng ffmpeg</li>
-            <li>HLS, DASH, f4m</li>
-            <li>DRM và nội dung trả phí</li>
             <li>Playlist</li>
-            <li>YouTube và các extractor khác của youtube-dl</li>
+            <li>Phụ đề</li>
+            <li>DRM và nội dung trả phí</li>
+            <li>Tài khoản và đồng bộ đám mây</li>
           </ul>
           <p class="scope-note">Vimeo live không còn trả page config cũ, nên liên kết media trực tiếp là ổn định nhất.</p>
         </article>
@@ -385,11 +385,11 @@
       <span class="brand-mark"><img src="assets/brand-mark.png" alt=""></span>
       <div>
         <strong>TubeReap</strong>
-        <p>Bản port Rust của youtube-dl. Không liên kết với YouTube.</p>
+        <p>Một dự án Rust độc lập. Không liên kết với YouTube hay bất kỳ nền tảng nào.</p>
       </div>
     </div>
     <div class="footer-meta">
-      <span class="footer-version">v0.0.1A <em>Alpha</em></span>
+      <span class="footer-version">v1.0.0</span>
       <span>Unlicense</span>
       <a href="https://github.com/itsthazg/TubeReap" target="_blank" rel="noreferrer">GitHub</a>
     </div>

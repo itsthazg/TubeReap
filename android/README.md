@@ -51,7 +51,7 @@ Output: `android/TubeReap-0.0.1A.apk`.
 Only the MVP features of the CLI are available: direct media links,
 HTML5/OG pages, Vimeo pages that still expose a page config, and
 `http(s)` progressive formats. ffmpeg merging, HLS/DASH, DRM, playlists
-and the other youtube-dl extractors are out of scope.
+and extractors for other sites are out of scope.
 
 Vimeo's live site no longer exposes the legacy page config, so the
 Android app is most useful with direct media URLs.

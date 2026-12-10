@@ -47,7 +47,7 @@ Rust download engine.
 ## Scope
 
 No ffmpeg merging, HLS/DASH/f4m, DRM, playlists, YouTube or the other
-youtube-dl extractors. Vimeo's live site no longer serves the legacy page
+site extractors. Vimeo's live site no longer serves the legacy page
 config, so direct media URLs work best.
 
 ## Source

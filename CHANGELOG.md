@@ -33,7 +33,7 @@ full web app described in `webapp/README.md`.
 
 - Version 1.0.0. MVP scope unchanged from `PLAN.md`: generic + Vimeo
   extractors, format selection, resume-capable HTTP downloader,
-  youtube-dl-compatible `--dump-json`. YouTube extraction, HLS/DASH
+  a stable `--dump-json` format. YouTube extraction, HLS/DASH
   and ffmpeg post-processing remain out of scope for the core itself;
   the web server covers YouTube through `yt-dlp` when present.
 
