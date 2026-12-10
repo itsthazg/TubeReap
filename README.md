@@ -27,7 +27,7 @@ See `PLAN.md` for the architecture, module breakdown and roadmap.
 The project landing page lives at <https://itsthazg.github.io/TubeReap/>,
 published with GitHub Pages from the `docs/` directory. It is a static page
 built with plain HTML, CSS and JavaScript; see `docs/README.md` to preview it
-locally. The APK itself is distributed only through GitHub Releases.
+locally.
 
 A full web version of the Android app lives in `webapp/`: an Axum server
 reusing the `tubereap` core, where the browser pastes a media URL, lists
