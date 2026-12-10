@@ -1,0 +1,17 @@
+# Mau cau hinh Cloudflare Tunnel cho TubeReap (named tunnel).
+# Sau khi dang ky tubereap.com va tao tunnel bang:
+#   cloudflared tunnel create tubereap
+# hay copy file nay thanh ~/.cloudflared/config.yml roi sua:
+#   - tunnel: <TUNNEL_UUID>          (cloudflared tunnel list de xem)
+#   - credentials-file: /duong/dan/den/<UUID>.json
+tunnel: <TUNNEL_UUID>
+credentials-file: <DUONG_DAN_FILE_CREDENTIALS>
+
+ingress:
+  # Web app TubeReap (server Rust dang chay o localhost:8080)
+  # Luu y: www.tubereap.com khong khai bao o day vi no duoc tro bang
+  # DNS CNAME rieng sang GitHub Pages (trang gioi thieu trong docs/).
+  - hostname: tubereap.com
+    service: http://localhost:8080
+  # Bat buoc co catch-all cuoi cung
+  - service: http_status:404
