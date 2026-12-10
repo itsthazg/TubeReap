@@ -1,0 +1,86 @@
+{
+ "cases": [
+  {
+   "bytes": 102400,
+   "name": "fresh",
+   "part": null,
+   "part_left": false,
+   "path": "/media/sample.mp4",
+   "ranges": [
+    null
+   ],
+   "sha256": "27783e87963a4efb6829b531c9ba57b44f45797f6770bd637fbf0d807cbdbae0",
+   "success": true
+  },
+  {
+   "bytes": 102400,
+   "name": "resume",
+   "part": "first:1000",
+   "part_left": false,
+   "path": "/media/sample.mp4",
+   "ranges": [
+    "bytes=1000-"
+   ],
+   "sha256": "27783e87963a4efb6829b531c9ba57b44f45797f6770bd637fbf0d807cbdbae0",
+   "success": true
+  },
+  {
+   "bytes": 102400,
+   "name": "norange",
+   "part": "first:1000",
+   "part_left": false,
+   "path": "/norange/sample.mp4",
+   "ranges": [
+    "bytes=1000-"
+   ],
+   "sha256": "27783e87963a4efb6829b531c9ba57b44f45797f6770bd637fbf0d807cbdbae0",
+   "success": true
+  },
+  {
+   "bytes": 102400,
+   "name": "complete",
+   "part": "full",
+   "part_left": false,
+   "path": "/media/sample.mp4",
+   "ranges": [
+    "bytes=102400-",
+    null
+   ],
+   "sha256": "27783e87963a4efb6829b531c9ba57b44f45797f6770bd637fbf0d807cbdbae0",
+   "success": true
+  },
+  {
+   "bytes": 102400,
+   "name": "wrong_length",
+   "part": "zeros:200000",
+   "part_left": false,
+   "path": "/media/sample.mp4",
+   "ranges": [
+    "bytes=200000-",
+    null
+   ],
+   "sha256": "27783e87963a4efb6829b531c9ba57b44f45797f6770bd637fbf0d807cbdbae0",
+   "success": true
+  },
+  {
+   "bytes": 102400,
+   "name": "retry",
+   "part": null,
+   "part_left": false,
+   "path": "/retry/sample.mp4",
+   "ranges": [
+    null,
+    null
+   ],
+   "sha256": "27783e87963a4efb6829b531c9ba57b44f45797f6770bd637fbf0d807cbdbae0",
+   "success": true
+  }
+ ],
+ "meta": {
+  "commit": "41b8560994f9c9a6d1591cd48e0b5d768634b100",
+  "generator": "tools/gen_golden.py",
+  "python": "3.14.10",
+  "source": "youtube-dl"
+ },
+ "sample_sha256": "27783e87963a4efb6829b531c9ba57b44f45797f6770bd637fbf0d807cbdbae0"
+}

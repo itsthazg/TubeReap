@@ -1,0 +1,509 @@
+{
+ "clean_html": [
+  {
+   "input": "a<br>b",
+   "output": "a\nb"
+  },
+  {
+   "input": "a<BR />b",
+   "output": "ab"
+  },
+  {
+   "input": "<p>a</p><p>b</p>",
+   "output": "a\nb"
+  },
+  {
+   "input": "<b>A &amp; B</b>",
+   "output": "A & B"
+  },
+  {
+   "input": "  x  ",
+   "output": "x"
+  },
+  {
+   "input": "line1\nline2",
+   "output": "line1 line2"
+  },
+  {
+   "input": "<i>a</i><br/><br /><b>b</b>",
+   "output": "a\n\nb"
+  },
+  {
+   "input": "a < b",
+   "output": "a < b"
+  },
+  {
+   "input": "<!-- comment -->text",
+   "output": "text"
+  },
+  {
+   "input": "<p>one</p><p>two</p>",
+   "output": "one\ntwo"
+  }
+ ],
+ "determine_ext": [
+  {
+   "input": "http://x/a.mp4",
+   "output": "mp4"
+  },
+  {
+   "input": "http://x/a.mp4?x=1",
+   "output": "mp4"
+  },
+  {
+   "input": "http://x/a.mp4/",
+   "output": "mp4"
+  },
+  {
+   "input": "http://x/a",
+   "output": "unknown_video"
+  },
+  {
+   "input": "http://x/a.",
+   "output": "unknown_video"
+  },
+  {
+   "input": "http://x/a.tar.gz",
+   "output": "gz"
+  },
+  {
+   "input": "http://x/a.MP4",
+   "output": "MP4"
+  },
+  {
+   "input": "http://x/a?f=b.mp4",
+   "output": "unknown_video"
+  },
+  {
+   "input": "http://x/a/b/",
+   "output": "unknown_video"
+  },
+  {
+   "input": "http://x/a.m3u8?token=1",
+   "output": "m3u8"
+  }
+ ],
+ "format_bytes": [
+  {
+   "input": 0,
+   "output": "0.00B"
+  },
+  {
+   "input": 1,
+   "output": "1.00B"
+  },
+  {
+   "input": 999,
+   "output": "999.00B"
+  },
+  {
+   "input": 1024,
+   "output": "1.00KiB"
+  },
+  {
+   "input": 1025,
+   "output": "1.00KiB"
+  },
+  {
+   "input": 102400,
+   "output": "100.00KiB"
+  },
+  {
+   "input": 1500000,
+   "output": "1.43MiB"
+  },
+  {
+   "input": 1073741824,
+   "output": "1.00GiB"
+  },
+  {
+   "input": null,
+   "output": "N/A"
+  }
+ ],
+ "format_seconds": [
+  {
+   "input": 0,
+   "output": "0"
+  },
+  {
+   "input": 1,
+   "output": "1"
+  },
+  {
+   "input": 59,
+   "output": "59"
+  },
+  {
+   "input": 60,
+   "output": "60"
+  },
+  {
+   "input": 61,
+   "output": "1:01"
+  },
+  {
+   "input": 3599,
+   "output": "59:59"
+  },
+  {
+   "input": 3600,
+   "output": "60:00"
+  },
+  {
+   "input": 3601,
+   "output": "1:00:01"
+  },
+  {
+   "input": 7322,
+   "output": "2:02:02"
+  }
+ ],
+ "meta": {
+  "commit": "41b8560994f9c9a6d1591cd48e0b5d768634b100",
+  "generator": "tools/gen_golden.py",
+  "python": "3.14.10",
+  "source": "youtube-dl"
+ },
+ "prepare_filename": [
+  {
+   "filename": "A & B - test_title-abc123.mp4",
+   "template": "%(title)s-%(id)s.%(ext)s"
+  },
+  {
+   "filename": "Some One/some_one/abc123.mp4",
+   "template": "%(uploader)s/%(uploader_id)s/%(id)s.%(ext)s"
+  },
+  {
+   "filename": "62-1420070400.0.mp4",
+   "template": "%(duration)s-%(timestamp)s.%(ext)s"
+  },
+  {
+   "filename": "1280x720.mp4",
+   "template": "%(resolution)s.%(ext)s"
+  },
+  {
+   "filename": "NA-abc123.mp4",
+   "template": "%(missing)s-%(id)s.%(ext)s"
+  },
+  {
+   "filename": "100%-abc123.mp4",
+   "template": "100%%-%(id)s.%(ext)s"
+  },
+  {
+   "filename": "A & B - test_title$(id)s.mp4",
+   "template": "%(title)s$(id)s.%(ext)s"
+  },
+  {
+   "filename": "1-1.mp4",
+   "template": "%(playlist_index)s-%(n_entries)s.%(ext)s"
+  }
+ ],
+ "sanitize_filename": [
+  {
+   "input": "A & B: test/title",
+   "is_id": false,
+   "output": "A & B - test_title"
+  },
+  {
+   "input": "  keep  ",
+   "is_id": false,
+   "output": "  keep  "
+  },
+  {
+   "input": "a__b___c",
+   "is_id": false,
+   "output": "a_b_c"
+  },
+  {
+   "input": "__a__",
+   "is_id": false,
+   "output": "a"
+  },
+  {
+   "input": "---",
+   "is_id": false,
+   "output": "_--"
+  },
+  {
+   "input": "...",
+   "is_id": false,
+   "output": "_"
+  },
+  {
+   "input": "",
+   "is_id": false,
+   "output": "_"
+  },
+  {
+   "input": "a?b\"c:d/e\\f|g*h<i>j",
+   "is_id": false,
+   "output": "ab'c -d_e_f_g_h_i_j"
+  },
+  {
+   "input": "clip 00:12:34 end",
+   "is_id": false,
+   "output": "clip 00_12_34 end"
+  },
+  {
+   "input": "a\tbc",
+   "is_id": false,
+   "output": "abc"
+  },
+  {
+   "input": "Ünïcode ß",
+   "is_id": false,
+   "output": "Ünïcode ß"
+  },
+  {
+   "input": "x:y:z",
+   "is_id": false,
+   "output": "x -y -z"
+  },
+  {
+   "input": "with . dots",
+   "is_id": false,
+   "output": "with . dots"
+  },
+  {
+   "input": "..hidden",
+   "is_id": false,
+   "output": "hidden"
+  },
+  {
+   "input": "trailing.",
+   "is_id": false,
+   "output": "trailing."
+  },
+  {
+   "input": "_-lead",
+   "is_id": false,
+   "output": "_lead"
+  },
+  {
+   "input": "-lead",
+   "is_id": false,
+   "output": "_lead"
+  },
+  {
+   "input": "__a__",
+   "is_id": true,
+   "output": "__a__"
+  },
+  {
+   "input": "a:b",
+   "is_id": true,
+   "output": "a -b"
+  },
+  {
+   "input": "a/b",
+   "is_id": true,
+   "output": "a_b"
+  },
+  {
+   "input": "00:01",
+   "is_id": true,
+   "output": "00_01"
+  }
+ ],
+ "sanitize_url": [
+  {
+   "input": "//cdn.test/a",
+   "output": "http://cdn.test/a"
+  },
+  {
+   "input": "httpss://x/a",
+   "output": "https://x/a"
+  },
+  {
+   "input": "rmtp://x/a",
+   "output": "rtmp://x/a"
+  },
+  {
+   "input": "rmtps://x/a",
+   "output": "rtmps://x/a"
+  },
+  {
+   "input": "https://x/a",
+   "output": "https://x/a"
+  },
+  {
+   "input": "http://x/a",
+   "output": "http://x/a"
+  }
+ ],
+ "unescape_html": [
+  {
+   "input": "a &amp; b",
+   "output": "a & b"
+  },
+  {
+   "input": "&quot;x&quot;",
+   "output": "\"x\""
+  },
+  {
+   "input": "&#39;",
+   "output": "'"
+  },
+  {
+   "input": "&#x41;",
+   "output": "A"
+  },
+  {
+   "input": "&#x1F600;",
+   "output": "😀"
+  },
+  {
+   "input": "&notanentity;",
+   "output": "&notanentity;"
+  },
+  {
+   "input": "A & B",
+   "output": "A & B"
+  },
+  {
+   "input": "&;",
+   "output": "&;"
+  },
+  {
+   "input": "&amp",
+   "output": "&amp"
+  },
+  {
+   "input": "&&amp;",
+   "output": "&&"
+  },
+  {
+   "input": "&lt;&gt;",
+   "output": "<>"
+  },
+  {
+   "input": "&nbsp;",
+   "output": " "
+  },
+  {
+   "input": "&copy;",
+   "output": "©"
+  },
+  {
+   "input": "&Eacute;",
+   "output": "É"
+  },
+  {
+   "input": "&mdash;",
+   "output": "—"
+  },
+  {
+   "input": "&hellip;",
+   "output": "…"
+  },
+  {
+   "input": "&frac12;",
+   "output": "½"
+  },
+  {
+   "input": "&sup2;",
+   "output": "²"
+  },
+  {
+   "input": "&euro;",
+   "output": "€"
+  },
+  {
+   "input": "&Alpha;",
+   "output": "Α"
+  },
+  {
+   "input": "&alpha;",
+   "output": "α"
+  },
+  {
+   "input": "&CounterClockwiseContourIntegral;",
+   "output": "∳"
+  },
+  {
+   "input": "&NotEqualTilde;",
+   "output": "≂̸"
+  },
+  {
+   "input": "x&y;",
+   "output": "x&y;"
+  },
+  {
+   "input": "&amp;amp;",
+   "output": "&amp;"
+  },
+  {
+   "input": "&#0;",
+   "output": "\u0000"
+  },
+  {
+   "input": "&#x110000;",
+   "output": "&#x110000;"
+  }
+ ],
+ "url_basename": [
+  {
+   "input": "https://example.test/a/b.mp4?x=1",
+   "output": "b.mp4"
+  },
+  {
+   "input": "https://example.test/a/",
+   "output": "a"
+  },
+  {
+   "input": "https://example.test",
+   "output": ""
+  },
+  {
+   "input": "http://x/a/b/",
+   "output": "b"
+  },
+  {
+   "input": "file:///a/b.mp4",
+   "output": "b.mp4"
+  }
+ ],
+ "urljoin": [
+  {
+   "base": "https://example.test/a/b",
+   "output": "https://example.test/a/c.mp4",
+   "path": "c.mp4"
+  },
+  {
+   "base": "https://example.test/a/",
+   "output": "https://example.test/c.mp4",
+   "path": "/c.mp4"
+  },
+  {
+   "base": "https://example.test/a/",
+   "output": "https://example.test/a/c.mp4",
+   "path": "c.mp4"
+  },
+  {
+   "base": "https://example.test/a",
+   "output": "//cdn.test/c.mp4",
+   "path": "//cdn.test/c.mp4"
+  },
+  {
+   "base": "https://example.test/a",
+   "output": "ftp://x/y",
+   "path": "ftp://x/y"
+  },
+  {
+   "base": "https://example.test/a",
+   "output": null,
+   "path": ""
+  },
+  {
+   "base": "https://example.test/a",
+   "output": "https://example.test/a?q=1",
+   "path": "?q=1"
+  },
+  {
+   "base": "https://example.test/a",
+   "output": "https://example.test/a#frag",
+   "path": "#frag"
+  }
+ ]
+}

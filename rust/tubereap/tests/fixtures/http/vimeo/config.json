@@ -1,0 +1,18 @@
+{
+  "video": {
+    "id": 76979871,
+    "title": "The New Vimeo Player (You Know, For Videos)",
+    "duration": 62,
+    "thumbnail": "https://i.vimeocdn.com/video/76979871_640x360.jpg",
+    "owner": {"name": "Vimeo", "url": "https://vimeo.com/staff"},
+    "thumbs": {"640": "https://i.vimeocdn.com/video/76979871_640.jpg"},
+    "files": {
+      "progressive": [
+        {"url": "https://player.vimeo.com/external/76979871.sd.mp4?s=abc", "quality": "540p", "width": 960, "height": 540, "fps": 25, "bitrate": 800},
+        {"url": "https://player.vimeo.com/external/76979871.hd.mp4?s=def", "quality": "720p", "width": 1280, "height": 720, "fps": 25, "bitrate": 1600},
+        {"url": "https://player.vimeo.com/external/76979871.sd.mp4?s=ghi", "quality": "360p", "width": 640, "height": 360, "fps": 25, "bitrate": 400}
+      ]
+    }
+  },
+  "request": {"files": {}}
+}

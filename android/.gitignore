@@ -1,0 +1,4 @@
+build/
+android.jar
+*.apk.tmp
+*.idsig

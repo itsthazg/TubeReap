@@ -1,0 +1,50 @@
+# Changelog
+
+## Unreleased
+
+- Renamed from DownTube to TubeReap (the old name was already taken by
+  existing projects). Android package is now `com.tubereap.app`.
+
+## 1.0.0 — 2026-12-09
+
+First stable release: the Rust `downtube` core, the Android app and the
+full web app described in `webapp/README.md`.
+
+### Web app (`webapp/`)
+
+- React 19 + Animate UI frontend (tabs, accordion, switches, motion) with
+  the four DESIGN.md screens: Tổng quan, Tải xuống, Nhật ký, Cài đặt.
+- Y2Mate-style converter flow: paste link → **Bắt đầu** (converting) →
+  result header → **Audio / Video / Other** tabs with
+  *File type | Format | Action* tables and green Download buttons.
+- Real downloads for YouTube and other pages via an optional `yt-dlp`
+  bridge (`YTDLP_PATH`, installed by the Dockerfile): split
+  video-only/audio-only formats are merged on the fly with ffmpeg and
+  streamed to the browser; progressive and audio formats stream
+  directly. Direct media links keep using the pure-Rust core.
+- Theme handling hardened for mobile browsers that force-darken pages
+  (Samsung Internet, Cốc Cốc): `color-scheme` meta/CSS, cookie
+  fallback, server-baked meta for those user agents, and an in-page
+  banner explaining how to disable the browser's forced dark mode.
+- Dark theme palette sampled from the agreed reference (canvas
+  `#1D1D1D`); light canvas `#F2F2F4`.
+
+### Core (`rust/downtube`)
+
+- Version 1.0.0. MVP scope unchanged from `PLAN.md`: generic + Vimeo
+  extractors, format selection, resume-capable HTTP downloader,
+  youtube-dl-compatible `--dump-json`. YouTube extraction, HLS/DASH
+  and ffmpeg post-processing remain out of scope for the core itself;
+  the web server covers YouTube through `yt-dlp` when present.
+
+### Android
+
+- `versionName` 1.0.0 (versionCode 3), built with `android/build-apk.sh`.
+- APK and signing key are no longer tracked in git (`*.apk`, `*.keystore`
+  are ignored); keep a private backup of the keystore to ship updates.
+
+### Notes
+
+- Playlists are not expanded (`--no-playlist`).
+- Merging video-only + audio-only requires `ffmpeg` on the server;
+  the Dockerfile installs both `yt-dlp` and `ffmpeg`.

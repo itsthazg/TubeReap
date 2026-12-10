@@ -1,0 +1,206 @@
+{
+ "cases": [
+  {
+   "info": {
+    "ext": "mp4",
+    "format_id": "720p",
+    "formats": [
+     {
+      "ext": "mp4",
+      "format_id": "720p",
+      "height": 720,
+      "tbr": null,
+      "url": "{base}/media/sample.mp4",
+      "vcodec": null,
+      "width": null
+     }
+    ],
+    "height": 720,
+    "id": "html5",
+    "n_entries": 1,
+    "playlist": "HTML5 sample",
+    "playlist_id": "html5",
+    "playlist_index": 1,
+    "playlist_title": "HTML5 sample",
+    "thumbnail": "{base}/media/poster.jpg",
+    "thumbnails": [
+     {
+      "id": "0",
+      "url": "{base}/media/poster.jpg"
+     }
+    ],
+    "title": "HTML5 sample",
+    "webpage_url": "{base}/page/html5.html",
+    "width": null
+   },
+   "list_formats": "[info] Available formats for html5:\nformat code  extension  resolution note\n720p         mp4        720p       ",
+   "path": "/page/html5.html"
+  },
+  {
+   "info": {
+    "ext": "mp4",
+    "format_id": "0",
+    "id": "sample",
+    "playlist": null,
+    "playlist_index": null,
+    "title": "OG & sample",
+    "uploader": "{host}",
+    "webpage_url": "{base}/page/og.html"
+   },
+   "list_formats": "[info] Available formats for sample:\nformat code  extension  resolution note\n0            mp4        unknown    ",
+   "path": "/page/og.html"
+  },
+  {
+   "error": "ERROR: Unsupported URL: {base}/page/plain.html",
+   "path": "/page/plain.html"
+  },
+  {
+   "info": {
+    "direct": true,
+    "ext": "mp4",
+    "format_id": "mp4",
+    "formats": [
+     {
+      "ext": "mp4",
+      "format_id": "mp4",
+      "url": "{base}/media/sample.mp4",
+      "vcodec": null
+     }
+    ],
+    "id": "sample",
+    "playlist": null,
+    "playlist_index": null,
+    "timestamp": 1420070400.0,
+    "title": "sample",
+    "upload_date": "20150101",
+    "webpage_url": "{base}/media/sample.mp4"
+   },
+   "list_formats": "[info] Available formats for sample:\nformat code  extension  resolution note\nmp4          mp4        unknown    ",
+   "path": "/media/sample.mp4"
+  },
+  {
+   "info": {
+    "direct": true,
+    "ext": "m4a",
+    "format_id": "mp4",
+    "formats": [
+     {
+      "ext": "m4a",
+      "format_id": "mp4",
+      "url": "{base}/media/audio.m4a",
+      "vcodec": "none"
+     }
+    ],
+    "id": "audio",
+    "playlist": null,
+    "playlist_index": null,
+    "timestamp": 1420070400.0,
+    "title": "audio",
+    "upload_date": "20150101",
+    "webpage_url": "{base}/media/audio.m4a"
+   },
+   "list_formats": "[info] Available formats for audio:\nformat code  extension  resolution note\nmp4          m4a        audio only ",
+   "path": "/media/audio.m4a"
+  }
+ ],
+ "meta": {
+  "commit": "41b8560994f9c9a6d1591cd48e0b5d768634b100",
+  "generator": "tools/gen_golden.py",
+  "python": "3.14.10",
+  "source": "youtube-dl"
+ },
+ "vimeo_config": {
+  "request": {
+   "files": {}
+  },
+  "video": {
+   "duration": 62,
+   "files": {
+    "progressive": [
+     {
+      "bitrate": 800,
+      "fps": 25,
+      "height": 540,
+      "quality": "540p",
+      "url": "https://player.vimeo.com/external/76979871.sd.mp4?s=abc",
+      "width": 960
+     },
+     {
+      "bitrate": 1600,
+      "fps": 25,
+      "height": 720,
+      "quality": "720p",
+      "url": "https://player.vimeo.com/external/76979871.hd.mp4?s=def",
+      "width": 1280
+     },
+     {
+      "bitrate": 400,
+      "fps": 25,
+      "height": 360,
+      "quality": "360p",
+      "url": "https://player.vimeo.com/external/76979871.sd.mp4?s=ghi",
+      "width": 640
+     }
+    ]
+   },
+   "id": 76979871,
+   "owner": {
+    "name": "Vimeo",
+    "url": "https://vimeo.com/staff"
+   },
+   "thumbnail": "https://i.vimeocdn.com/video/76979871_640x360.jpg",
+   "thumbs": {
+    "640": "https://i.vimeocdn.com/video/76979871_640.jpg"
+   },
+   "title": "The New Vimeo Player (You Know, For Videos)"
+  }
+ },
+ "vimeo_info": {
+  "duration": 62,
+  "formats": [
+   {
+    "ext": "mp4",
+    "format_id": "http-360p",
+    "fps": 25,
+    "height": 360,
+    "tbr": 400,
+    "url": "https://player.vimeo.com/external/76979871.sd.mp4?s=ghi",
+    "width": 640
+   },
+   {
+    "ext": "mp4",
+    "format_id": "http-540p",
+    "fps": 25,
+    "height": 540,
+    "tbr": 800,
+    "url": "https://player.vimeo.com/external/76979871.sd.mp4?s=abc",
+    "width": 960
+   },
+   {
+    "ext": "mp4",
+    "format_id": "http-720p",
+    "fps": 25,
+    "height": 720,
+    "tbr": 1600,
+    "url": "https://player.vimeo.com/external/76979871.hd.mp4?s=def",
+    "width": 1280
+   }
+  ],
+  "id": "76979871",
+  "is_live": false,
+  "thumbnails": [
+   {
+    "id": "640",
+    "url": "https://i.vimeocdn.com/video/76979871_640.jpg",
+    "width": 640
+   },
+   {
+    "url": "https://i.vimeocdn.com/video/76979871_640x360.jpg"
+   }
+  ],
+  "title": "The New Vimeo Player (You Know, For Videos)",
+  "uploader": "Vimeo",
+  "uploader_id": "staff"
+ },
+ "vimeo_list_formats": "[info] Available formats for 76979871:\nformat code  extension  resolution note\nhttp-360p    mp4        640x360     400k, 25fps\nhttp-540p    mp4        960x540     800k, 25fps\nhttp-720p    mp4        1280x720   1600k, 25fps (best)"
+}

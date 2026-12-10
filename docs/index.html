@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TubeReap — Tải media bằng Rust</title>
+<meta name="description" content="TubeReap là bản port Rust của youtube-dl: tải video và âm thanh từ liên kết trực tiếp, nhẹ và gọn trên Termux lẫn Android.">
+<meta property="og:title" content="TubeReap — Tải media bằng Rust">
+<meta property="og:description" content="Bản port Rust của youtube-dl: nhẹ, gọn, chạy tốt trên Termux và Android.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://itsthazg.github.io/TubeReap/">
+<meta property="og:site_name" content="TubeReap">
+<meta property="og:locale" content="vi_VN">
+<meta name="theme-color" content="#120f11">
+<link rel="canonical" href="https://itsthazg.github.io/TubeReap/">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="stylesheet" href="styles.css">
+<script>
+(function () {
+  try {
+    var saved = localStorage.getItem('dt-theme');
+    var theme = saved || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+    document.documentElement.dataset.theme = theme;
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'light' ? '#fdfdff' : '#120f11');
+  } catch (e) {
+    document.documentElement.dataset.theme = 'dark';
+  }
+})();
+</script>
+</head>
+<body id="top">
+<a class="skip-link" href="#main">Chuyển tới nội dung</a>
+
+<header class="site-header" id="siteHeader">
+  <div class="shell header-inner">
+    <a class="brand" href="#top">
+      <span class="brand-mark"><img src="assets/brand-mark.png" alt=""></span>
+      <span class="brand-text">
+        <strong>TubeReap</strong>
+        <small>Tải media bằng Rust</small>
+      </span>
+    </a>
+
+    <nav class="nav" id="nav" aria-label="Điều hướng chính">
+      <a href="#features">Tính năng</a>
+      <a href="#how">Cách hoạt động</a>
+      <a href="#scope">Phạm vi</a>
+    </nav>
+
+    <div class="header-actions">
+      <button class="icon-btn theme-btn" id="themeBtn" type="button" aria-label="Đổi giao diện sáng/tối" aria-pressed="false">
+        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.4 8.4 0 1 0 10.2 10.2Z"/></svg>
+      </button>
+      <a class="btn btn-ghost btn-github" href="https://github.com/itsthazg/TubeReap" target="_blank" rel="noreferrer" aria-label="TubeReap trên GitHub">
+        <svg class="icon-fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2a9.8 9.8 0 0 0-3.1 19.1c.5.1.7-.2.7-.5v-1.8c-2.8.6-3.4-1.2-3.4-1.2-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.6 0 0 .8-.3 2.7 1a9.4 9.4 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .5 1.3.2 2.3.1 2.6.6.7 1 1.6 1 2.7 0 3.9-2.4 4.7-4.6 5 .4.3.7 1 .7 2v2.9c0 .3.2.6.7.5A9.8 9.8 0 0 0 12 2.2Z"/></svg>
+        <span>GitHub</span>
+      </a>
+      <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Mở menu" aria-expanded="false" aria-controls="nav">
+        <svg class="icon-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <svg class="icon-close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <div class="hero-bg" aria-hidden="true">
+      <span class="hero-glow"></span>
+      <span class="hero-grid"></span>
+    </div>
+    <div class="shell hero-grid-inner">
+      <div class="hero-copy">
+        <p class="eyebrow reveal"><span class="dot"></span> v0.0.1A · Alpha công khai</p>
+        <h1 class="reveal">Tải media<br><span class="accent">bằng Rust.</span></h1>
+        <p class="lede reveal">TubeReap là bản port Rust của youtube-dl: tải video và âm thanh từ liên kết trực tiếp, gọn nhẹ trên Termux lẫn Android.</p>
+        <div class="hero-actions reveal">
+          <a class="btn btn-primary" href="https://github.com/itsthazg/TubeReap" target="_blank" rel="noreferrer">
+            <svg class="icon-fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2a9.8 9.8 0 0 0-3.1 19.1c.5.1.7-.2.7-.5v-1.8c-2.8.6-3.4-1.2-3.4-1.2-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.6 0 0 .8-.3 2.7 1a9.4 9.4 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .5 1.3.2 2.3.1 2.6.6.7 1 1.6 1 2.7 0 3.9-2.4 4.7-4.6 5 .4.3.7 1 .7 2v2.9c0 .3.2.6.7.5A9.8 9.8 0 0 0 12 2.2Z"/></svg>
+            Xem mã nguồn
+          </a>
+          <a class="btn btn-quiet" href="#features">Khám phá tính năng</a>
+        </div>
+        <ul class="hero-meta reveal">
+          <li><span>01</span> Một binary Rust</li>
+          <li><span>02</span> Giấy phép Unlicense</li>
+          <li><span>03</span> arm64-v8a</li>
+        </ul>
+      </div>
+
+      <div class="hero-stage reveal">
+        <div class="stage-grid" aria-hidden="true"></div>
+
+        <div class="phone" aria-hidden="true">
+          <span class="phone-notch"></span>
+          <div class="app-topbar">
+            <span class="app-logo"><img src="assets/brand-mark.png" alt=""></span>
+            <span class="app-title"><strong>TubeReap</strong><small>Tải media</small></span>
+            <span class="app-theme">
+              <span class="seg on">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3.4v1.8M12 18.8v1.8M3.4 12h1.8M18.8 12h1.8M5.8 5.8l1.3 1.3M16.9 16.9l1.3 1.3M18.2 5.8l-1.3 1.3M7.1 16.9l-1.3 1.3"/></svg>
+              </span>
+              <span class="seg">
+                <svg viewBox="0 0 24 24"><path d="M19.5 14.4A7.7 7.7 0 0 1 9.6 4.5a7.9 7.9 0 1 0 9.9 9.9Z"/></svg>
+              </span>
+            </span>
+          </div>
+
+          <div class="app-screen">
+            <div class="app-head">
+              <h3>Tổng quan</h3>
+              <span class="app-badge"><i></i> Đang tải</span>
+            </div>
+            <p class="app-sub">Theo dõi các lượt tải và hoạt động trong phiên này.</p>
+
+            <div class="app-hero">
+              <div class="app-hero-copy">
+                <h4>Tải xuống media</h4>
+                <p>Lưu video và âm thanh từ liên kết trực tiếp.</p>
+                <span class="app-cta">
+                  <svg viewBox="0 0 24 24"><path d="M12 4v10M8 10l4 4 4-4M5 19h14"/></svg>
+                  Tạo lượt tải
+                </span>
+              </div>
+              <span class="app-tile"><img src="assets/brand-mark.png" alt=""></span>
+            </div>
+
+            <div class="app-metrics">
+              <div class="app-metric">
+                <span class="app-metric-icon"><svg viewBox="0 0 24 24"><path d="M5 12.5l4 4L19 7"/></svg></span>
+                <strong>12</strong>
+                <small>Tệp đã tải</small>
+              </div>
+              <div class="app-metric">
+                <span class="app-metric-icon"><svg viewBox="0 0 24 24"><path d="M12 4l9 16H3L12 4Z"/><path d="M12 10v4M12 17v.5"/></svg></span>
+                <strong>0</strong>
+                <small>Lượt tải lỗi</small>
+              </div>
+              <div class="app-metric">
+                <span class="app-metric-icon"><svg viewBox="0 0 24 24"><path d="M4 6l6 6-6 6M12 18h8"/></svg></span>
+                <strong>34</strong>
+                <small>Mục nhật ký</small>
+              </div>
+            </div>
+
+            <div class="app-panel">
+              <div class="app-panel-head">
+                <strong>Hoạt động gần đây</strong>
+                <span>Xem nhật ký →</span>
+              </div>
+              <div class="app-entry">
+                <span class="dot ok"></span>
+                <span class="txt"><b>Đã sẵn sàng.</b> Đang chờ liên kết media.</span>
+                <small>09:41</small>
+              </div>
+              <div class="app-entry">
+                <span class="dot"></span>
+                <span class="txt">$ tubereap -f 137 https://…</span>
+                <small>09:40</small>
+              </div>
+              <div class="app-entry">
+                <span class="dot ok"></span>
+                <span class="txt">Đã lưu clip.mp4</span>
+                <small>09:39</small>
+              </div>
+              <div class="app-entry">
+                <span class="dot"></span>
+                <span class="txt">Mã thoát: 0</span>
+                <small>09:39</small>
+              </div>
+              <div class="app-entry">
+                <span class="dot ok"></span>
+                <span class="txt">Đã lưu audio.m4a</span>
+                <small>09:37</small>
+              </div>
+              <div class="app-entry">
+                <span class="dot ok"></span>
+                <span class="txt">Đã lưu video-1280.mp4</span>
+                <small>09:36</small>
+              </div>
+              <div class="app-entry">
+                <span class="dot"></span>
+                <span class="txt">$ tubereap -F https://…</span>
+                <small>09:35</small>
+              </div>
+            </div>
+
+            <div class="app-foot">
+              <span><b>TubeReap</b> · Bản alpha 0.0.1A</span>
+            </div>
+          </div>
+
+          <div class="app-dock">
+            <span class="dock-item on">
+              <svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
+              <em>Tổng quan</em>
+            </span>
+            <span class="dock-item">
+              <svg viewBox="0 0 24 24"><path d="M12 4v10M8 10l4 4 4-4M5 19h14"/></svg>
+              <em>Tải xuống</em>
+            </span>
+            <span class="dock-item">
+              <svg viewBox="0 0 24 24"><path d="M5 7l5 5-5 5M12 19h7"/></svg>
+              <em>Nhật ký</em>
+            </span>
+            <span class="dock-item">
+              <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h13M21 17h-1"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="19" cy="17" r="2"/></svg>
+              <em>Cài đặt</em>
+            </span>
+          </div>
+        </div>
+
+        <aside class="log-card" aria-hidden="true">
+          <div class="log-head">
+            <span class="log-dots"><i></i><i></i><i></i></span>
+            <span class="log-name">Nhật ký phiên</span>
+            <span class="log-badge">Đã xong</span>
+          </div>
+          <pre class="log-body"><span class="prompt">$</span> tubereap -F <span class="url">https://media.example/clip.mp4</span>
+<span class="tag info">INFO</span> 137   mp4   1280x720   2.4 MiB
+<span class="tag info">INFO</span> 22    m4a   audio      192 kbps
+<span class="tag ok">OK</span>   Mã thoát: 0
+<span class="path">→ /Android/data/com.tubereap.app/files/</span></pre>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="features">
+    <div class="shell">
+      <div class="section-head reveal">
+        <p class="kicker">Tính năng</p>
+        <h2>Đủ việc cần làm,<br>không thêm thứ thừa.</h2>
+        <p class="section-lede">Một lõi Rust làm đúng phần khó: lấy media, chọn định dạng, ghi tệp an toàn. Giao diện chỉ là lớp mỏng phía trên.</p>
+      </div>
+
+      <div class="features">
+        <article class="feature reveal">
+          <span class="feature-icon"><svg viewBox="0 0 24 24"><path d="M8 5l-5 7 5 7M16 5l5 7-5 7"/></svg></span>
+          <h3>Port Rust của youtube-dl</h3>
+          <p>Giữ nguyên tên hàm và hành vi của bản gốc, mỗi hàm đều ghi chú đường dẫn mã Python nguồn.</p>
+        </article>
+        <article class="feature reveal">
+          <span class="feature-icon"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg></span>
+          <h3>Nhẹ và di động</h3>
+          <p>Một binary duy nhất, không runtime phụ. Chạy trong Termux và trên Android 9 trở lên.</p>
+        </article>
+        <article class="feature reveal">
+          <span class="feature-icon"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="12" r="2"/><circle cx="15" cy="18" r="2"/></svg></span>
+          <h3>Danh sách định dạng</h3>
+          <p><code>-F</code> liệt kê mọi định dạng có sẵn, rồi chọn <code>best</code>, <code>worst</code>, <code>mp4</code> hoặc id cụ thể.</p>
+        </article>
+        <article class="feature reveal">
+          <span class="feature-icon"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 3v5h-5"/></svg></span>
+          <h3>Tải tiếp khi đứt</h3>
+          <p>Resume qua <code>.part</code> và <code>Range</code>, tự thử lại khi lỗi mạng, xử lý cả phản hồi 416.</p>
+        </article>
+        <article class="feature reveal">
+          <span class="feature-icon"><svg viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3H4V7Z"/><path d="M4 10h16v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7Z"/><path d="M15 14h3"/></svg></span>
+          <h3>Lưu cục bộ</h3>
+          <p>Tệp nằm trong thư mục riêng của app, mở bằng trình quản lý tệp mà không cần quyền đặc biệt.</p>
+        </article>
+        <article class="feature reveal">
+          <span class="feature-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2.4M12 19v2.4M2.6 12H5M19 12h2.4M5.6 5.6 7.3 7.3M16.7 16.7l1.7 1.7M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7"/></svg></span>
+          <h3>Sáng/tối, tiếng Việt</h3>
+          <p>Toàn bộ chữ hiển thị là tiếng Việt. Giao diện theo theme hệ thống, đổi ngay trong app.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section how" id="how">
+    <div class="shell">
+      <div class="how-grid">
+        <div class="section-head reveal">
+          <p class="kicker">Cách hoạt động</p>
+          <h2>Ba bước,<br>không vòng vo.</h2>
+          <p class="section-lede">Dùng như một CLI quen thuộc, hoặc mở app và dán liên kết. Kết quả giống nhau.</p>
+          <a class="text-link" href="https://github.com/itsthazg/TubeReap#readme" target="_blank" rel="noreferrer">
+            Đọc tài liệu
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+          </a>
+        </div>
+
+        <ol class="steps">
+          <li class="step reveal">
+            <span class="step-number">01</span>
+            <div>
+              <h3>Dán liên kết</h3>
+              <p>Dán URL media, hoặc chia sẻ liên kết từ app khác sang TubeReap.</p>
+            </div>
+          </li>
+          <li class="step reveal">
+            <span class="step-number">02</span>
+            <div>
+              <h3>Chọn định dạng</h3>
+              <p>Xem danh sách định dạng có sẵn rồi chọn video, âm thanh hoặc để mặc định.</p>
+            </div>
+          </li>
+          <li class="step reveal">
+            <span class="step-number">03</span>
+            <div>
+              <h3>Nhận tệp</h3>
+              <p>Theo dõi nhật ký theo thời gian thực; tệp được lưu vào thư mục đầu ra.</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+
+      <div class="terminal reveal">
+        <div class="terminal-bar">
+          <span class="log-dots"><i></i><i></i><i></i></span>
+          <span class="terminal-title">termux</span>
+          <button class="copy-btn" type="button" data-copy="tubereap -F https://media.example/clip.mp4">Sao chép</button>
+        </div>
+        <pre class="terminal-body"><span class="prompt">$</span> <span class="cmd">tubereap -F</span> https://media.example/clip.mp4
+<span class="tag info">INFO</span> 137   mp4   1280x720   2.4 MiB
+<span class="tag info">INFO</span> 22    m4a   audio      192 kbps
+<span class="prompt">$</span> <span class="cmd">tubereap -f 137</span> https://media.example/clip.mp4
+<span class="tag ok">OK</span>   Đã lưu clip.mp4</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="scope">
+    <div class="shell">
+      <div class="section-head reveal">
+        <p class="kicker">Phạm vi</p>
+        <h2>Làm tốt phần cốt lõi<br>trước đã.</h2>
+        <p class="section-lede">TubeReap là bản port đang tiến hoá, không phải bản sao đầy đủ của youtube-dl. Dưới đây là ranh giới hiện tại.</p>
+      </div>
+
+      <div class="scope-grid">
+        <article class="scope-card scope-yes reveal">
+          <h3><span class="scope-icon"><svg viewBox="0 0 24 24"><path d="M5 12.5l4 4L19 7"/></svg></span> Đang có</h3>
+          <ul>
+            <li>Liên kết media trực tiếp <code>http(s)</code></li>
+            <li>Trang HTML5/OG và Vimeo còn page config</li>
+            <li>Tải tiếp, thử lại, xử lý 416</li>
+            <li>Danh sách định dạng và chọn định dạng</li>
+            <li>Chia sẻ liên kết, dán clipboard, giữ màn hình sáng</li>
+          </ul>
+        </article>
+        <article class="scope-card scope-no reveal">
+          <h3><span class="scope-icon"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span> Chưa có</h3>
+          <ul>
+            <li>Ghép luồng bằng ffmpeg</li>
+            <li>HLS, DASH, f4m</li>
+            <li>DRM và nội dung trả phí</li>
+            <li>Playlist</li>
+            <li>YouTube và các extractor khác của youtube-dl</li>
+          </ul>
+          <p class="scope-note">Vimeo live không còn trả page config cũ, nên liên kết media trực tiếp là ổn định nhất.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section cta-section">
+    <div class="shell">
+      <div class="cta reveal">
+        <div class="cta-glow" aria-hidden="true"></div>
+        <div class="cta-copy">
+          <p class="kicker">Mã nguồn mở</p>
+          <h2>Tự do dùng, sửa<br>và chia sẻ.</h2>
+          <p>Toàn bộ mã nguồn nằm trên GitHub dưới giấy phép Unlicense. Đọc, fork hoặc góp ý đều được chào đón.</p>
+        </div>
+        <div class="cta-actions">
+          <a class="btn btn-primary" href="https://github.com/itsthazg/TubeReap" target="_blank" rel="noreferrer">
+            <svg class="icon-fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2a9.8 9.8 0 0 0-3.1 19.1c.5.1.7-.2.7-.5v-1.8c-2.8.6-3.4-1.2-3.4-1.2-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.6 0 0 .8-.3 2.7 1a9.4 9.4 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .5 1.3.2 2.3.1 2.6.6.7 1 1.6 1 2.7 0 3.9-2.4 4.7-4.6 5 .4.3.7 1 .7 2v2.9c0 .3.2.6.7.5A9.8 9.8 0 0 0 12 2.2Z"/></svg>
+            Mở trên GitHub
+          </a>
+          <a class="btn btn-quiet" href="https://github.com/itsthazg/TubeReap/blob/master/LICENSE" target="_blank" rel="noreferrer">Đọc giấy phép</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="shell footer-inner">
+    <div class="footer-brand">
+      <span class="brand-mark"><img src="assets/brand-mark.png" alt=""></span>
+      <div>
+        <strong>TubeReap</strong>
+        <p>Bản port Rust của youtube-dl. Không liên kết với YouTube.</p>
+      </div>
+    </div>
+    <div class="footer-meta">
+      <span class="footer-version">v0.0.1A <em>Alpha</em></span>
+      <span>Unlicense</span>
+      <a href="https://github.com/itsthazg/TubeReap" target="_blank" rel="noreferrer">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>

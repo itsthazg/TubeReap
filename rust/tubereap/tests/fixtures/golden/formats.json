@@ -1,0 +1,225 @@
+{
+ "audio_only": [
+  {
+   "abr": 50,
+   "acodec": "opus",
+   "ext": "webm",
+   "format_id": "a",
+   "url": "https://x/a.webm",
+   "vcodec": "none"
+  },
+  {
+   "abr": 128,
+   "acodec": "aac",
+   "ext": "m4a",
+   "format_id": "e",
+   "url": "https://x/e.m4a",
+   "vcodec": "none"
+  }
+ ],
+ "cases": [
+  {
+   "formats": "mixed",
+   "result": {
+    "format_ids": [
+     "c"
+    ]
+   },
+   "spec": "best"
+  },
+  {
+   "formats": "mixed",
+   "result": {
+    "format_ids": [
+     "c"
+    ]
+   },
+   "spec": "worst"
+  },
+  {
+   "formats": "mixed",
+   "result": {
+    "format_ids": [
+     "d"
+    ]
+   },
+   "spec": "bestvideo"
+  },
+  {
+   "formats": "mixed",
+   "result": {
+    "format_ids": [
+     "b"
+    ]
+   },
+   "spec": "worstvideo"
+  },
+  {
+   "formats": "mixed",
+   "result": {
+    "format_ids": [
+     "e"
+    ]
+   },
+   "spec": "bestaudio"
+  },
+  {
+   "formats": "mixed",
+   "result": {
+    "format_ids": [
+     "a"
+    ]
+   },
+   "spec": "worstaudio"
+  },
+  {
+   "formats": "mixed",
+   "result": {
+    "format_ids": [
+     "a",
+     "b",
+     "c",
+     "d",
+     "e"
+    ]
+   },
+   "spec": "all"
+  },
+  {
+   "formats": "mixed",
+   "result": {
+    "format_ids": [
+     "c"
+    ]
+   },
+   "spec": "mp4"
+  },
+  {
+   "formats": "mixed",
+   "result": {
+    "format_ids": [
+     "d"
+    ]
+   },
+   "spec": "webm"
+  },
+  {
+   "formats": "mixed",
+   "result": {
+    "format_ids": [
+     "a"
+    ]
+   },
+   "spec": "a"
+  },
+  {
+   "formats": "mixed",
+   "result": {
+    "format_ids": []
+   },
+   "spec": "missing"
+  },
+  {
+   "formats": "audio_only",
+   "result": {
+    "format_ids": [
+     "e"
+    ]
+   },
+   "spec": "best"
+  },
+  {
+   "formats": "audio_only",
+   "result": {
+    "format_ids": [
+     "a"
+    ]
+   },
+   "spec": "worst"
+  },
+  {
+   "formats": "video_only",
+   "result": {
+    "format_ids": [
+     "d"
+    ]
+   },
+   "spec": "best"
+  },
+  {
+   "formats": "video_only",
+   "result": {
+    "format_ids": [
+     "b"
+    ]
+   },
+   "spec": "worst"
+  }
+ ],
+ "formats": [
+  {
+   "abr": 50,
+   "acodec": "opus",
+   "ext": "webm",
+   "format_id": "a",
+   "url": "https://x/a.webm",
+   "vcodec": "none"
+  },
+  {
+   "acodec": "none",
+   "ext": "mp4",
+   "format_id": "b",
+   "height": 360,
+   "url": "https://x/b.mp4",
+   "vcodec": "avc1.4d401e"
+  },
+  {
+   "acodec": "aac",
+   "ext": "mp4",
+   "format_id": "c",
+   "height": 720,
+   "url": "https://x/c.mp4",
+   "vcodec": "avc1.4d401f"
+  },
+  {
+   "acodec": "none",
+   "ext": "webm",
+   "format_id": "d",
+   "height": 1080,
+   "url": "https://x/d.webm",
+   "vcodec": "vp9"
+  },
+  {
+   "abr": 128,
+   "acodec": "aac",
+   "ext": "m4a",
+   "format_id": "e",
+   "url": "https://x/e.m4a",
+   "vcodec": "none"
+  }
+ ],
+ "meta": {
+  "commit": "41b8560994f9c9a6d1591cd48e0b5d768634b100",
+  "generator": "tools/gen_golden.py",
+  "python": "3.14.10",
+  "source": "youtube-dl"
+ },
+ "video_only": [
+  {
+   "acodec": "none",
+   "ext": "mp4",
+   "format_id": "b",
+   "height": 360,
+   "url": "https://x/b.mp4",
+   "vcodec": "avc1.4d401e"
+  },
+  {
+   "acodec": "none",
+   "ext": "webm",
+   "format_id": "d",
+   "height": 1080,
+   "url": "https://x/d.webm",
+   "vcodec": "vp9"
+  }
+ ]
+}

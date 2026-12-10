@@ -1,0 +1,9 @@
+# Render Blueprint — deploy TubeReap trong 1 click tu repo nay.
+# Render doc file nay o goc repo khi tao Web Service tu GitHub.
+services:
+  - type: web
+    name: tubereap
+    runtime: docker
+    dockerfilePath: ./webapp/Dockerfile
+    dockerContext: .
+    plan: free

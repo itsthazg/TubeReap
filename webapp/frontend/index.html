@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TubeReap — Tải media bằng Rust</title>
+<meta name="description" content="TubeReap web: dán liên kết media, chọn định dạng rồi tải. Server Rust dùng lại core tubereap.">
+<meta name="theme-color" content="#1D1D1D">
+<!-- Khai bao ho tro ca chu de sang/toi de trinh duyet (Samsung Internet,
+     Chrome ep toi) khong tu lap mau trang khi nguoi dung chon theme Sang. -->
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/favicon.png" type="image/png">
+<script>
+/* Ap theme som de tranh nhay giao dien; App tinh lai theo he thong.
+   Du phong bang cookie khi localStorage bi chan (WebView/trinh duyet rieng tu). */
+(function () {
+  function fromCookie() {
+    var m = document.cookie.match(/(?:^|;\s*)dtw-theme=(light|dark|system)/);
+    return m ? m[1] : null;
+  }
+  function apply(t) {
+    var dark = false;
+    try { dark = window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) {}
+    var resolved = t === 'system' ? (dark ? 'dark' : 'light') : t;
+    document.documentElement.dataset.theme = resolved;
+    var cs = document.querySelector('meta[name="color-scheme"]');
+    if (cs) cs.setAttribute('content', resolved === 'light' ? 'only light' : 'dark');
+    var tc = document.querySelector('meta[name="theme-color"]');
+    if (tc) tc.setAttribute('content', resolved === 'light' ? '#F2F2F4' : '#1D1D1D');
+  }
+  try {
+    var s = JSON.parse(localStorage.getItem('dtw-settings-v1') || '{}');
+    apply(s.theme || fromCookie() || 'system');
+  } catch (e) {
+    try { apply(fromCookie() || 'system'); } catch (e2) { /* de mac dinh dark */ }
+  }
+})();
+</script>
+</head>
+<body>
+<div id="root"></div>
+<script type="module" src="/src/main.tsx"></script>
+</body>
+</html>
