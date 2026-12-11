@@ -19,7 +19,7 @@
 <script>
 (function () {
   try {
-    var saved = localStorage.getItem('dt-theme');
+    var saved = localStorage.getItem('tubereap-theme');
     var theme = saved || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
     document.documentElement.dataset.theme = theme;
     var meta = document.querySelector('meta[name="theme-color"]');

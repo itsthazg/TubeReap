@@ -88,16 +88,16 @@ echo "packaging..."
 
 if [ ! -f "$KEYSTORE" ]; then
     echo "creating the project release keystore..."
-    keytool -genkeypair -keystore "$KEYSTORE" -alias downtube \
+    keytool -genkeypair -keystore "$KEYSTORE" -alias tubereap \
         -keyalg RSA -keysize 2048 -validity 10000 \
-        -storepass downtube -keypass downtube \
+        -storepass tubereap -keypass tubereap \
         -dname "CN=TubeReap, OU=Release, O=TubeReap, L=Termux, C=US"
 fi
 
 echo "signing..."
 apksigner sign \
-    --ks "$KEYSTORE" --ks-key-alias downtube \
-    --ks-pass pass:downtube --key-pass pass:downtube \
+    --ks "$KEYSTORE" --ks-key-alias tubereap \
+    --ks-pass pass:tubereap --key-pass pass:tubereap \
     --v4-signing-enabled false \
     --out "$APK" "$BUILD/base.apk"
 

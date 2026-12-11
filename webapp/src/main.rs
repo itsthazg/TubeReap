@@ -113,9 +113,9 @@ async fn index_asset(headers: HeaderMap) -> Response {
             .get(header::COOKIE)
             .and_then(|value| value.to_str().ok())
             .unwrap_or("");
-        if cookie.contains("dtw-theme=light") {
+        if cookie.contains("tubereap-theme=light") {
             patch_color_scheme_meta(&mut body, "only light");
-        } else if cookie.contains("dtw-theme=dark") {
+        } else if cookie.contains("tubereap-theme=dark") {
             patch_color_scheme_meta(&mut body, "dark");
         }
     }
@@ -394,8 +394,8 @@ fn run_capture(exe: &str, args: &[String], timeout: Duration) -> Result<String, 
         .map(|d| d.as_nanos())
         .unwrap_or(0);
     let dir = std::env::temp_dir();
-    let out_path = dir.join(format!("dt-out-{stamp}.txt"));
-    let err_path = dir.join(format!("dt-err-{stamp}.txt"));
+    let out_path = dir.join(format!("tubereap-out-{stamp}.txt"));
+    let err_path = dir.join(format!("tubereap-err-{stamp}.txt"));
     let out_file = File::create(&out_path).map_err(|e| format!("Không tạo được tệp tạm: {e}"))?;
     let err_file = File::create(&err_path).map_err(|e| format!("Không tạo được tệp tạm: {e}"))?;
 

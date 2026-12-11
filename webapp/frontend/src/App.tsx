@@ -38,8 +38,8 @@ interface LogEntry {
 
 type FmtRow = { key: string; label: string; spec: string };
 
-const SETTINGS_KEY = 'dtw-settings-v1';
-const COUNTS_KEY = 'dtw-counts-v1';
+const SETTINGS_KEY = 'tubereap-settings-v1';
+const COUNTS_KEY = 'tubereap-counts-v1';
 const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   language: 'en',
@@ -196,7 +196,7 @@ const STR = {
       ['Changes and contact', 'This policy may change; the current version is always the one shown here. Questions: open an issue on the project GitHub repository.'],
     ],
     cookieSections: [
-      ['The one cookie we set', 'A functional cookie named dtw-theme stores your light/dark choice so the page renders correctly on the next visit. It contains no identifier and is never used for tracking.'],
+      ['The one cookie we set', 'A functional cookie named tubereap-theme stores your light/dark choice so the page renders correctly on the next visit. It contains no identifier and is never used for tracking.'],
       ['What we do not use', 'No advertising, analytics or social-media tracking cookies are set by this site, and no data is sold or shared with third parties for marketing.'],
       ['Managing cookies', 'You can delete the cookie at any time in your browser settings. The site keeps working afterwards; your theme simply falls back to your system preference or saved settings.'],
     ],
@@ -397,7 +397,7 @@ const STR = {
       ['Thay đổi và liên hệ', 'Chính sách này có thể thay đổi; phiên bản hiện hành luôn là phiên bản hiển thị ở đây. Thắc mắc: hãy mở issue trên kho GitHub của dự án.'],
     ],
     cookieSections: [
-      ['Cookie duy nhất chúng tôi đặt', 'Một cookie chức năng tên dtw-theme lưu lựa chọn sáng/tối của bạn để trang hiển thị đúng ở lần truy cập sau. Cookie không chứa mã định danh và không bao giờ dùng để theo dõi.'],
+      ['Cookie duy nhất chúng tôi đặt', 'Một cookie chức năng tên tubereap-theme lưu lựa chọn sáng/tối của bạn để trang hiển thị đúng ở lần truy cập sau. Cookie không chứa mã định danh và không bao giờ dùng để theo dõi.'],
       ['Những gì chúng tôi không dùng', 'Trang này không đặt cookie quảng cáo, phân tích hay theo dõi mạng xã hội, và dữ liệu không được bán hoặc chia sẻ cho bên thứ ba vì mục đích tiếp thị.'],
       ['Quản lý cookie', 'Bạn có thể xoá cookie bất cứ lúc nào trong cài đặt trình duyệt. Trang vẫn hoạt động bình thường sau đó; theme chỉ đơn giản quay về theo hệ thống hoặc cài đặt đã lưu.'],
     ],
@@ -697,8 +697,8 @@ function applyThemeToDom(resolved: ResolvedTheme): void {
   try {
     // Chi dat cookie sau khi nguoi dung da chap nhan banner (muc 01-C);
     // truoc do theme van dung tu localStorage/he thong.
-    if (window.localStorage.getItem('dtw-cookie-consent')) {
-      document.cookie = `dtw-theme=${resolved}; max-age=31536000; path=/; SameSite=Lax`;
+    if (window.localStorage.getItem('tubereap-cookie-consent')) {
+      document.cookie = `tubereap-theme=${resolved}; max-age=31536000; path=/; SameSite=Lax`;
     }
   } catch {
     /* cookie bi chan — localStorage van lo duoc */
@@ -707,7 +707,7 @@ function applyThemeToDom(resolved: ResolvedTheme): void {
 
 function cookieTheme(): ThemeChoice | null {
   try {
-    const m = document.cookie.match(/(?:^|;\s*)dtw-theme=(light|dark|system)/);
+    const m = document.cookie.match(/(?:^|;\s*)tubereap-theme=(light|dark|system)/);
     return m ? (m[1] as ThemeChoice) : null;
   } catch {
     return null;
@@ -751,7 +751,7 @@ export default function App() {
   const [legalOpen, setLegalOpen] = useState<null | 'terms' | 'privacy' | 'cookies'>(null);
   const [cookieConsent, setCookieConsent] = useState<boolean>(() => {
     try {
-      return !!window.localStorage.getItem('dtw-cookie-consent');
+      return !!window.localStorage.getItem('tubereap-cookie-consent');
     } catch {
       return false;
     }
@@ -780,8 +780,8 @@ export default function App() {
         : null;
     if (!browser) return null;
     try {
-      if (window.localStorage.getItem('dtw-forcedark-banner-off') === browser) return null;
-      if (browser === 'samsung' && window.localStorage.getItem('dtw-samsung-banner-off')) {
+      if (window.localStorage.getItem('tubereap-forcedark-banner-off') === browser) return null;
+      if (browser === 'samsung' && window.localStorage.getItem('tubereap-samsung-banner-off')) {
         return null;
       }
     } catch {
@@ -1233,7 +1233,7 @@ export default function App() {
               onClick={() => {
                 setForcedDarkBrowser(null);
                 try {
-                  window.localStorage.setItem('dtw-forcedark-banner-off', forcedDarkBrowser);
+                  window.localStorage.setItem('tubereap-forcedark-banner-off', forcedDarkBrowser);
                 } catch {
                   /* bo qua */
                 }
@@ -1983,8 +1983,8 @@ export default function App() {
                 className="btn btn-download btn-sm"
                 onClick={() => {
                   try {
-                    window.localStorage.setItem('dtw-cookie-consent', '1');
-                    document.cookie = `dtw-theme=${document.documentElement.dataset.theme || 'dark'}; max-age=31536000; path=/; SameSite=Lax`;
+                    window.localStorage.setItem('tubereap-cookie-consent', '1');
+                    document.cookie = `tubereap-theme=${document.documentElement.dataset.theme || 'dark'}; max-age=31536000; path=/; SameSite=Lax`;
                   } catch {
                     /* bo qua */
                   }

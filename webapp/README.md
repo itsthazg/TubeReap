@@ -133,5 +133,5 @@ webapp/
 
 Bản HTML/CSS/JS thuần trước đây nằm ở `static/` trong các commit trước
 (`189ddba`); frontend React thay thế hoàn toàn bản đó. Cài đặt và số đếm lượt
-tải vẫn dùng khóa `localStorage` cũ (`dtw-settings-v1`, `dtw-counts-v1`) nên
+tải vẫn dùng khóa `localStorage` cũ (`tubereap-settings-v1`, `tubereap-counts-v1`) nên
 không mất dữ liệu khi chuyển đổi.

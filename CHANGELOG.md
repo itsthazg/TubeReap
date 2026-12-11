@@ -2,12 +2,12 @@
 
 ## Unreleased
 
-- Renamed from DownTube to TubeReap (the old name was already taken by
-  existing projects). Android package is now `com.tubereap.app`.
+- Rebranded to TubeReap (unique name, checked against existing projects).
+  Android package is `com.tubereap.app`; storage keys use the `tubereap-` prefix.
 
 ## 0.0.1A (ALPHA) — 2026-12-09
 
-First stable release: the Rust `downtube` core, the Android app and the
+First stable release: the Rust `tubereap` core, the Android app and the
 full web app described in `webapp/README.md`.
 
 ### Web app (`webapp/`)
@@ -29,7 +29,7 @@ full web app described in `webapp/README.md`.
 - Dark theme palette sampled from the agreed reference (canvas
   `#1D1D1D`); light canvas `#F2F2F4`.
 
-### Core (`rust/downtube`)
+### Core (`rust/tubereap`)
 
 - Version 0.0.1A. MVP scope unchanged from `PLAN.md`: generic + Vimeo
   extractors, format selection, resume-capable HTTP downloader,

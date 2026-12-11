@@ -27,14 +27,14 @@
   }
 
   var stored = null;
-  try { stored = localStorage.getItem('dt-theme'); } catch (e) { /* ignore */ }
+  try { stored = localStorage.getItem('tubereap-theme'); } catch (e) { /* ignore */ }
   applyTheme(stored || root.dataset.theme || 'dark');
 
   if (themeBtn) {
     themeBtn.addEventListener('click', function () {
       var next = root.dataset.theme === 'light' ? 'dark' : 'light';
       applyTheme(next);
-      try { localStorage.setItem('dt-theme', next); } catch (e) { /* ignore */ }
+      try { localStorage.setItem('tubereap-theme', next); } catch (e) { /* ignore */ }
     });
   }
 

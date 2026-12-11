@@ -15,7 +15,7 @@
    Du phong bang cookie khi localStorage bi chan (WebView/trinh duyet rieng tu). */
 (function () {
   function fromCookie() {
-    var m = document.cookie.match(/(?:^|;\s*)dtw-theme=(light|dark|system)/);
+    var m = document.cookie.match(/(?:^|;\s*)tubereap-theme=(light|dark|system)/);
     return m ? m[1] : null;
   }
   function apply(t) {
@@ -29,7 +29,7 @@
     if (tc) tc.setAttribute('content', resolved === 'light' ? '#F2F2F4' : '#1D1D1D');
   }
   try {
-    var s = JSON.parse(localStorage.getItem('dtw-settings-v1') || '{}');
+    var s = JSON.parse(localStorage.getItem('tubereap-settings-v1') || '{}');
     apply(s.theme || fromCookie() || 'system');
   } catch (e) {
     try { apply(fromCookie() || 'system'); } catch (e2) { /* de mac dinh dark */ }
