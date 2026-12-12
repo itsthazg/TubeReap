@@ -4,6 +4,12 @@
 
 - Rebranded to TubeReap (unique name, checked against existing projects).
   Android package is `com.tubereap.app`; storage keys use the `tubereap-` prefix.
+- YouTube media now streams through `yt-dlp` instead of proxying the
+  throttled `googlevideo` URL directly. Merged video is remuxed to MP4
+  (or MKV) on the fly, and MP3 tiers are encoded server-side.
+- Large downloads redirect to a Cloudflare quick tunnel while the UI keeps
+  the stable Serveo URL; Serveo free cuts responses after roughly 10
+  seconds, which truncated long media downloads.
 
 ## 0.0.1A (ALPHA) — 2026-12-09
 

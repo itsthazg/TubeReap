@@ -104,6 +104,13 @@ Script khởi động web server ở `localhost:8080` và HTTP server cho APK �
 `localhost:8081` nếu chúng chưa chạy, giữ wake-lock trên Termux, rồi mở hai
 tunnel Serveo. Log nằm trong `~/.tubereap-tunnels/`.
 
+Serveo miễn phí cắt response sau khoảng 10 giây, nên script còn mở thêm một
+Cloudflare quick tunnel và ghi URL hiện tại vào
+`~/.tubereap-tunnels/download-base.txt`. Web server đọc file này và chuyển
+hướng riêng `/api/download` sang Cloudflare; giao diện vẫn nằm ở URL Serveo
+ổn định, còn file lớn tải qua Cloudflare. Nếu file không tồn tại, download
+quay lại Serveo (phù hợp file nhỏ).
+
 **Render (1-click bằng Blueprint)** — repo có sẵn `render.yaml` ở gốc:
 đăng nhập render.com → **New → Web Service** → chọn repo này →
 Render tự đọc `render.yaml` (Docker, free plan, Dockerfile

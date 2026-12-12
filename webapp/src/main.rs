@@ -14,13 +14,12 @@
 
 use axum::{
     body::{Body, Bytes},
-    extract::{Path, Query, State},
+    extract::{OriginalUri, Path, Query, State},
     http::{header, HeaderMap, StatusCode},
-    response::{IntoResponse, Response},
+    response::{IntoResponse, Redirect, Response},
     routing::{get, post},
     Json, Router,
 };
-use tubereap::{http::HttpClient, model::VideoInfo, ytdl};
 use rust_embed::RustEmbed;
 use serde::{Deserialize, Serialize};
 use std::{
@@ -33,6 +32,7 @@ use std::{
 };
 use tokio::sync::{mpsc, oneshot, Semaphore};
 use tokio_stream::wrappers::ReceiverStream;
+use tubereap::{http::HttpClient, model::VideoInfo, ytdl};
 
 /// React frontend build output, embedded into the binary at compile time.
 /// Run `npm run build` in `frontend/` before building this crate.
@@ -714,13 +714,49 @@ struct DownloadQuery {
     /// triggering the real download, so a failure never saves an error file.
     #[serde(default)]
     probe: Option<String>,
+    /// Set on the redirected copy of a download so it is not redirected again.
+    #[serde(default)]
+    direct: Option<String>,
+}
+
+/// Optional public base URL (for example a Cloudflare quick tunnel) that
+/// should serve the media bytes instead of the Serveo tunnel. Serveo cuts
+/// responses that run longer than ~10 seconds, so large downloads are
+/// redirected around it while the UI stays on the stable named URL.
+fn download_redirect_base() -> Option<String> {
+    let from_file = std::env::var("DOWNLOAD_BASE_FILE")
+        .ok()
+        .and_then(|path| std::fs::read_to_string(path).ok());
+    let value = from_file.or_else(|| std::env::var("PUBLIC_DOWNLOAD_BASE").ok())?;
+    let value = value.trim().trim_end_matches('/');
+    if (value.starts_with("https://") || value.starts_with("http://"))
+        && !value.contains(char::is_whitespace)
+    {
+        Some(value.to_string())
+    } else {
+        None
+    }
 }
 
 /// GET /api/download — proxy the selected media to the browser.
 async fn download(
     State(state): State<Arc<AppState>>,
+    OriginalUri(uri): OriginalUri,
     Query(query): Query<DownloadQuery>,
 ) -> Response {
+    let probe_only = query.probe.as_deref() == Some("1");
+    if !probe_only && query.direct.as_deref() != Some("1") {
+        if let Some(base) = download_redirect_base() {
+            let separator = if uri.to_string().contains('?') {
+                '&'
+            } else {
+                '?'
+            };
+            let location = format!("{base}{uri}{separator}direct=1");
+            return Redirect::temporary(&location).into_response();
+        }
+    }
+
     let url = match validate_url(&query.url) {
         Ok(url) => url,
         Err(message) => return error(StatusCode::BAD_REQUEST, message),
@@ -744,7 +780,6 @@ async fn download(
     let (meta_tx, meta_rx) = oneshot::channel::<Result<MediaMeta, String>>();
     let (chunk_tx, chunk_rx) = mpsc::channel::<Result<Bytes, std::io::Error>>(8);
 
-    let probe_only = query.probe.as_deref() == Some("1");
     tokio::task::spawn_blocking(move || {
         let _permit = permit;
         stream_media(&url, &format, probe_only, meta_tx, chunk_tx);
@@ -965,6 +1000,19 @@ enum ResolvedMedia {
         filename: String,
         content_type: String,
     },
+    /// yt-dlp tai va ghep video+audio ra stdout (MPEG-TS), ffmpeg remux sang
+    /// container phu hop de trinh duyet phat duoc.
+    PipeRemux {
+        args: Vec<String>,
+        filename: String,
+        container: &'static str,
+    },
+    /// yt-dlp tai audio goc ra stdout, ffmpeg ma hoa thanh MP3.
+    PipeMp3 {
+        args: Vec<String>,
+        filename: String,
+        bitrate: u32,
+    },
 }
 
 fn translate_spec(spec: &str) -> String {
@@ -1034,6 +1082,40 @@ fn yt_dlp_open_media(url: &str, spec: &str) -> Result<OpenedMedia, String> {
                 reader: Box::new(reader),
             })
         }
+        ResolvedMedia::PipeRemux {
+            args,
+            filename,
+            container,
+        } => {
+            let reader = spawn_ytdlp_remux(&args, container)?;
+            Ok(OpenedMedia {
+                meta: MediaMeta {
+                    filename,
+                    content_type: if container == "mp4" {
+                        "video/mp4".to_string()
+                    } else {
+                        "video/x-matroska".to_string()
+                    },
+                    content_length: None,
+                },
+                reader: Box::new(reader),
+            })
+        }
+        ResolvedMedia::PipeMp3 {
+            args,
+            filename,
+            bitrate,
+        } => {
+            let reader = spawn_ytdlp_mp3(&args, bitrate)?;
+            Ok(OpenedMedia {
+                meta: MediaMeta {
+                    filename,
+                    content_type: "audio/mpeg".to_string(),
+                    content_length: None,
+                },
+                reader: Box::new(reader),
+            })
+        }
         ResolvedMedia::Hls {
             url: manifest,
             filename,
@@ -1066,11 +1148,18 @@ fn merge_pair(
         "mkv"
     };
     let filename = sanitize_filename(&format!("{title}-{id}.{container}"));
-    let content_type = if container == "mp4" {
-        "video/mp4".to_string()
-    } else {
-        "video/x-matroska".to_string()
-    };
+    if is_youtube_url(source_url) {
+        let pair_spec = if yt_spec.contains('+') {
+            yt_spec.to_string()
+        } else {
+            format!("{yt_spec}+bestaudio[ext=m4a]/{yt_spec}+bestaudio")
+        };
+        return Ok(ResolvedMedia::PipeRemux {
+            args: yt_pipe_args(source_url, &pair_spec, Some(container)),
+            filename,
+            container,
+        });
+    }
     let video_url = json_str(&req[0], "url").filter(|u| !u.is_empty());
     let audio_url = json_str(&req[1], "url").filter(|u| !u.is_empty());
     match (video_url, audio_url) {
@@ -1085,7 +1174,11 @@ fn merge_pair(
             Ok(ResolvedMedia::Pipe {
                 args: yt_pipe_args(source_url, &pair_spec, Some(container)),
                 filename,
-                content_type,
+                content_type: if container == "mp4" {
+                    "video/mp4".to_string()
+                } else {
+                    "video/x-matroska".to_string()
+                },
             })
         }
     }
@@ -1104,6 +1197,26 @@ fn resolve_single(
     let acodec = json_str(f, "acodec").unwrap_or("");
     let video_only = !vcodec.is_empty() && vcodec != "none" && acodec == "none";
     let audio_only = vcodec == "none";
+
+    // YouTube's direct googlevideo URLs are throttled to a few KB/s for
+    // non-yt-dlp clients, which makes long downloads stall behind free
+    // tunnels. Let yt-dlp fetch the bytes and pipe them to the browser.
+    if is_youtube_url(source_url) {
+        if video_only {
+            let pair_spec = format!("{yt_spec}+bestaudio[ext=m4a]/{yt_spec}+bestaudio");
+            let container: &'static str = if ext == "mp4" { "mp4" } else { "mkv" };
+            return Ok(ResolvedMedia::PipeRemux {
+                args: yt_pipe_args(source_url, &pair_spec, Some(container)),
+                filename: sanitize_filename(&format!("{title}-{id}.{container}")),
+                container,
+            });
+        }
+        return Ok(ResolvedMedia::Pipe {
+            args: yt_pipe_args(source_url, yt_spec, None),
+            filename: sanitize_filename(&format!("{title}-{id}.{ext}")),
+            content_type: content_type_for_ext(&ext, audio_only),
+        });
+    }
 
     let media = json_str(f, "url")
         .filter(|u| !u.is_empty())
@@ -1191,6 +1304,13 @@ fn resolve_mp3(url: &str, src_id: &str, bitrate: u32) -> Result<ResolvedMedia, S
     let v = yt_dlp_json(url, Some(src_id)).or_else(|_| yt_dlp_json(url, None))?;
     let title = json_str(&v, "title").unwrap_or("video").to_string();
     let id = json_str(&v, "id").unwrap_or("video").to_string();
+    if is_youtube_url(url) {
+        return Ok(ResolvedMedia::PipeMp3 {
+            args: yt_audio_pipe_args(url, src_id),
+            filename: sanitize_filename(&format!("{title}-{id}.mp3")),
+            bitrate,
+        });
+    }
     let f = find_format_value(&v, src_id)
         .or_else(|| {
             v.get("requested_formats")
@@ -1230,24 +1350,10 @@ fn resolve_mp3(url: &str, src_id: &str, bitrate: u32) -> Result<ResolvedMedia, S
             });
         }
         None => {
-            return Ok(ResolvedMedia::Pipe {
-                args: vec![
-                    "--no-warnings".to_string(),
-                    "--no-playlist".to_string(),
-                    "-f".to_string(),
-                    src_id.to_string(),
-                    "-x".to_string(),
-                    "--audio-format".to_string(),
-                    "mp3".to_string(),
-                    "--audio-quality".to_string(),
-                    format!("{bitrate}K"),
-                    "-o".to_string(),
-                    "-".to_string(),
-                    "--".to_string(),
-                    url.to_string(),
-                ],
+            return Ok(ResolvedMedia::PipeMp3 {
+                args: yt_audio_pipe_args(url, src_id),
                 filename,
-                content_type: "audio/mpeg".to_string(),
+                bitrate,
             });
         }
     }
@@ -1285,6 +1391,8 @@ fn yt_dlp_resolve(url: &str, spec: &str) -> Result<ResolvedMedia, String> {
 struct ProcessReader {
     child: Child,
     stdout: ChildStdout,
+    /// Upstream process in a pipeline (for example yt-dlp feeding ffmpeg).
+    extra: Option<Child>,
 }
 
 impl Read for ProcessReader {
@@ -1297,6 +1405,11 @@ impl Drop for ProcessReader {
     fn drop(&mut self) {
         if matches!(self.child.try_wait(), Ok(None)) {
             let _ = self.child.kill();
+        }
+        if let Some(extra) = self.extra.as_mut() {
+            if matches!(extra.try_wait(), Ok(None)) {
+                let _ = extra.kill();
+            }
         }
     }
 }
@@ -1325,6 +1438,19 @@ fn yt_pipe_args(url: &str, format_arg: &str, merge: Option<&str>) -> Vec<String>
     args
 }
 
+fn yt_audio_pipe_args(url: &str, src_id: &str) -> Vec<String> {
+    vec![
+        "--no-warnings".to_string(),
+        "--no-playlist".to_string(),
+        "-f".to_string(),
+        src_id.to_string(),
+        "-o".to_string(),
+        "-".to_string(),
+        "--".to_string(),
+        url.to_string(),
+    ]
+}
+
 fn spawn_yt_dlp_pipe(args: &[String]) -> Result<ProcessReader, String> {
     let mut child = Command::new(yt_dlp_bin())
         .args(args)
@@ -1337,7 +1463,93 @@ fn spawn_yt_dlp_pipe(args: &[String]) -> Result<ProcessReader, String> {
         .stdout
         .take()
         .ok_or_else(|| "yt-dlp không có stdout.".to_string())?;
-    Ok(ProcessReader { child, stdout })
+    Ok(ProcessReader {
+        child,
+        stdout,
+        extra: None,
+    })
+}
+
+fn spawn_ytdlp_ffmpeg(args: &[String], ffargs: &[String]) -> Result<ProcessReader, String> {
+    let mut ytdlp = Command::new(yt_dlp_bin())
+        .args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("Không khởi chạy được yt-dlp: {e}"))?;
+    let ytdlp_out = ytdlp
+        .stdout
+        .take()
+        .ok_or_else(|| "yt-dlp không có stdout.".to_string())?;
+
+    let mut ffmpeg = Command::new(ffmpeg_bin())
+        .args(ffargs)
+        .stdin(Stdio::from(ytdlp_out))
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| {
+            let _ = ytdlp.kill();
+            format!("Không khởi chạy được ffmpeg: {e}")
+        })?;
+    let stdout = ffmpeg
+        .stdout
+        .take()
+        .ok_or_else(|| "ffmpeg không có stdout.".to_string())?;
+    Ok(ProcessReader {
+        child: ffmpeg,
+        stdout,
+        extra: Some(ytdlp),
+    })
+}
+
+/// Let yt-dlp fetch and merge video+audio, then remux its MPEG-TS stdout
+/// into the requested container without re-encoding.
+fn spawn_ytdlp_remux(args: &[String], container: &str) -> Result<ProcessReader, String> {
+    let mut ffargs: Vec<String> = vec![
+        "-hide_banner".into(),
+        "-loglevel".into(),
+        "error".into(),
+        "-i".into(),
+        "pipe:0".into(),
+        "-c".into(),
+        "copy".into(),
+    ];
+    if container == "mp4" {
+        ffargs.extend([
+            "-bsf:a".into(),
+            "aac_adtstoasc".into(),
+            "-movflags".into(),
+            "frag_keyframe+empty_moov".into(),
+            "-f".into(),
+            "mp4".into(),
+        ]);
+    } else {
+        ffargs.extend(["-f".into(), "matroska".into()]);
+    }
+    ffargs.push("pipe:1".into());
+    spawn_ytdlp_ffmpeg(args, &ffargs)
+}
+
+/// Let yt-dlp fetch the source audio, then encode it to MP3 on the fly.
+fn spawn_ytdlp_mp3(args: &[String], bitrate: u32) -> Result<ProcessReader, String> {
+    let ffargs = vec![
+        "-hide_banner".to_string(),
+        "-loglevel".to_string(),
+        "error".to_string(),
+        "-i".to_string(),
+        "pipe:0".to_string(),
+        "-vn".to_string(),
+        "-c:a".to_string(),
+        "libmp3lame".to_string(),
+        "-b:a".to_string(),
+        format!("{bitrate}k"),
+        "-f".to_string(),
+        "mp3".to_string(),
+        "pipe:1".to_string(),
+    ];
+    spawn_ytdlp_ffmpeg(args, &ffargs)
 }
 
 fn content_type_for_ext(ext: &str, audio_only: bool) -> String {
@@ -1376,7 +1588,11 @@ fn spawn_ffmpeg(args: &[String]) -> Result<ProcessReader, String> {
         .stdout
         .take()
         .ok_or_else(|| "ffmpeg không có stdout.".to_string())?;
-    Ok(ProcessReader { child, stdout })
+    Ok(ProcessReader {
+        child,
+        stdout,
+        extra: None,
+    })
 }
 
 fn spawn_ffmpeg_merge(video: &str, audio: &str, container: &str) -> Result<ProcessReader, String> {
