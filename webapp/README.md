@@ -89,6 +89,21 @@ và sẽ báo lỗi rõ ràng khi gặp link YouTube.
 cloudflared tunnel --url http://localhost:8090
 ```
 
+**Termux + Serveo** — bản công khai hiện tại chạy trên điện thoại, Serveo giữ
+tên miền miễn phí và script tự kết nối lại khi tunnel bị ngắt:
+
+```sh
+# từ gốc repo, sau khi đã build webapp và có APK trong ~/apk-download
+setsid nohup ./deploy/serveo-tunnels.sh >/dev/null 2>&1 &
+```
+
+- Web: <https://tubereap.serveousercontent.com>
+- APK: <https://tubereap-apk.serveousercontent.com/TubeReap-0.0.1A.apk>
+
+Script khởi động web server ở `localhost:8080` và HTTP server cho APK ở
+`localhost:8081` nếu chúng chưa chạy, giữ wake-lock trên Termux, rồi mở hai
+tunnel Serveo. Log nằm trong `~/.tubereap-tunnels/`.
+
 **Render (1-click bằng Blueprint)** — repo có sẵn `render.yaml` ở gốc:
 đăng nhập render.com → **New → Web Service** → chọn repo này →
 Render tự đọc `render.yaml` (Docker, free plan, Dockerfile

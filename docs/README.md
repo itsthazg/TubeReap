@@ -10,7 +10,7 @@ Mở trực tiếp `index.html` trong trình duyệt, hoặc chạy một web se
 để kiểm tra đường dẫn tương đối:
 
 ```sh
-npx serve web
+npx serve docs
 ```
 
 ## Cấu trúc
@@ -21,12 +21,12 @@ npx serve web
 - `script.js` — đổi theme (lưu vào `localStorage`), menu di động, hiệu ứng
   hiện dần, nút sao chép lệnh.
 - `assets/fonts/` — font và giấy phép OFL.
-- `favicon.png`, `assets/brand-mark.png` — biểu tượng lấy từ app.
+- `favicon.png`, `assets/brand-mark.png`, `assets/icon.png` — biểu tượng lấy từ app.
 
 ## Xuất bản
 
-Trang được xuất bản bằng GitHub Pages từ nhánh `master`, thư mục `/web`:
+Trang được xuất bản bằng GitHub Pages từ nhánh `master`, thư mục `/docs`:
 
 <https://itsthazg.github.io/TubeReap/>
 
-Không có nút tải APK trên trang; APK chỉ phát hành qua mục Releases của repo.
+Không có nút tải APK trên trang; APK không được đưa vào repo (xem `.gitignore`).
