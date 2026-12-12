@@ -9,7 +9,10 @@
   (or MKV) on the fly, and MP3 tiers are encoded server-side.
 - Large downloads redirect to a Cloudflare quick tunnel while the UI keeps
   the stable Serveo URL; Serveo free cuts responses after roughly 10
-  seconds, which truncated long media downloads.
+  seconds, which truncated long media downloads. Local and LAN clients
+  stream directly from the local server.
+- Unavailable YouTube formats fall back to the closest MP4/audio source
+  instead of failing after the response has started.
 
 ## 0.0.1A (ALPHA) — 2026-12-09
 

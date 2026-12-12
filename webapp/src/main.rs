@@ -738,22 +738,68 @@ fn download_redirect_base() -> Option<String> {
     }
 }
 
+/// Host part of an absolute URL.
+fn url_host(value: &str) -> &str {
+    value
+        .split("://")
+        .nth(1)
+        .unwrap_or(value)
+        .split('/')
+        .next()
+        .unwrap_or("")
+}
+
+/// Localhost and LAN clients do not need the Cloudflare detour: they can
+/// stream from the local server directly.
+fn is_local_request_host(host: &str) -> bool {
+    let hostname = if let Some(rest) = host.strip_prefix('[') {
+        rest.split(']').next().unwrap_or("")
+    } else {
+        host.split(':').next().unwrap_or("")
+    }
+    .to_ascii_lowercase();
+    if hostname == "localhost" || hostname == "::1" || hostname == "127.0.0.1" {
+        return true;
+    }
+    if hostname.ends_with(".local") {
+        return true;
+    }
+    if hostname.starts_with("192.168.") || hostname.starts_with("10.") {
+        return true;
+    }
+    if let Some(rest) = hostname.strip_prefix("172.") {
+        if let Some(octet) = rest.split('.').next().and_then(|s| s.parse::<u8>().ok()) {
+            if (16..=31).contains(&octet) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 /// GET /api/download — proxy the selected media to the browser.
 async fn download(
     State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
     OriginalUri(uri): OriginalUri,
     Query(query): Query<DownloadQuery>,
 ) -> Response {
     let probe_only = query.probe.as_deref() == Some("1");
     if !probe_only && query.direct.as_deref() != Some("1") {
         if let Some(base) = download_redirect_base() {
-            let separator = if uri.to_string().contains('?') {
-                '&'
-            } else {
-                '?'
-            };
-            let location = format!("{base}{uri}{separator}direct=1");
-            return Redirect::temporary(&location).into_response();
+            let host = headers
+                .get(header::HOST)
+                .and_then(|value| value.to_str().ok())
+                .unwrap_or("");
+            if !is_local_request_host(host) && !host.eq_ignore_ascii_case(url_host(&base)) {
+                let separator = if uri.to_string().contains('?') {
+                    '&'
+                } else {
+                    '?'
+                };
+                let location = format!("{base}{uri}{separator}direct=1");
+                return Redirect::temporary(&location).into_response();
+            }
         }
     }
 
@@ -1133,6 +1179,29 @@ fn yt_dlp_open_media(url: &str, spec: &str) -> Result<OpenedMedia, String> {
     }
 }
 
+/// Prefer the exact requested format, but fall back to another MP4 of the
+/// same height or lower when YouTube makes it unavailable (PO token, region,
+/// or a format that exists in the listing but cannot be fetched).
+fn yt_video_pair_spec(yt_spec: &str, height: Option<u64>) -> String {
+    let base = if yt_spec.contains('+') {
+        yt_spec.to_string()
+    } else {
+        format!("{yt_spec}+bestaudio[ext=m4a]/{yt_spec}+bestaudio")
+    };
+    let limit = height.map(|h| format!("[height<={h}]")).unwrap_or_default();
+    format!(
+        "{base}/bestvideo[ext=mp4]{limit}+bestaudio[ext=m4a]/best[ext=mp4]{limit}/best[ext=mp4]/best"
+    )
+}
+
+/// Same idea for a format that already contains audio.
+fn yt_muxed_spec(yt_spec: &str, height: Option<u64>) -> String {
+    match height {
+        Some(h) => format!("{yt_spec}/best[ext=mp4][height<={h}]/best[ext=mp4]/best"),
+        None => format!("{yt_spec}/best[ext=mp4]/best"),
+    }
+}
+
 fn merge_pair(
     req: &[serde_json::Value],
     title: &str,
@@ -1149,11 +1218,7 @@ fn merge_pair(
     };
     let filename = sanitize_filename(&format!("{title}-{id}.{container}"));
     if is_youtube_url(source_url) {
-        let pair_spec = if yt_spec.contains('+') {
-            yt_spec.to_string()
-        } else {
-            format!("{yt_spec}+bestaudio[ext=m4a]/{yt_spec}+bestaudio")
-        };
+        let pair_spec = yt_video_pair_spec(yt_spec, json_u64(&req[0], "height"));
         return Ok(ResolvedMedia::PipeRemux {
             args: yt_pipe_args(source_url, &pair_spec, Some(container)),
             filename,
@@ -1203,7 +1268,7 @@ fn resolve_single(
     // tunnels. Let yt-dlp fetch the bytes and pipe them to the browser.
     if is_youtube_url(source_url) {
         if video_only {
-            let pair_spec = format!("{yt_spec}+bestaudio[ext=m4a]/{yt_spec}+bestaudio");
+            let pair_spec = yt_video_pair_spec(yt_spec, json_u64(f, "height"));
             let container: &'static str = if ext == "mp4" { "mp4" } else { "mkv" };
             return Ok(ResolvedMedia::PipeRemux {
                 args: yt_pipe_args(source_url, &pair_spec, Some(container)),
@@ -1211,8 +1276,13 @@ fn resolve_single(
                 container,
             });
         }
+        let spec = if audio_only {
+            format!("{yt_spec}/bestaudio[ext=m4a]/bestaudio/best")
+        } else {
+            yt_muxed_spec(yt_spec, json_u64(f, "height"))
+        };
         return Ok(ResolvedMedia::Pipe {
-            args: yt_pipe_args(source_url, yt_spec, None),
+            args: yt_pipe_args(source_url, &spec, None),
             filename: sanitize_filename(&format!("{title}-{id}.{ext}")),
             content_type: content_type_for_ext(&ext, audio_only),
         });
@@ -1226,7 +1296,7 @@ fn resolve_single(
     let Some(media) = media else {
         // Khong co URL truc tiep (SABR): de yt-dlp tu tai roi day stdout.
         if video_only {
-            let pair_spec = format!("{yt_spec}+bestaudio[ext=m4a]/{yt_spec}+bestaudio");
+            let pair_spec = yt_video_pair_spec(yt_spec, json_u64(f, "height"));
             let container: &'static str = if ext == "mp4" { "mp4" } else { "mkv" };
             return Ok(ResolvedMedia::Pipe {
                 args: yt_pipe_args(source_url, &pair_spec, Some(container)),
@@ -1238,8 +1308,13 @@ fn resolve_single(
                 },
             });
         }
+        let spec = if audio_only {
+            format!("{yt_spec}/bestaudio[ext=m4a]/bestaudio/best")
+        } else {
+            yt_muxed_spec(yt_spec, json_u64(f, "height"))
+        };
         return Ok(ResolvedMedia::Pipe {
-            args: yt_pipe_args(source_url, yt_spec, None),
+            args: yt_pipe_args(source_url, &spec, None),
             filename: sanitize_filename(&format!("{title}-{id}.{ext}")),
             content_type: content_type_for_ext(&ext, audio_only),
         });
@@ -1443,7 +1518,7 @@ fn yt_audio_pipe_args(url: &str, src_id: &str) -> Vec<String> {
         "--no-warnings".to_string(),
         "--no-playlist".to_string(),
         "-f".to_string(),
-        src_id.to_string(),
+        format!("{src_id}/bestaudio[ext=m4a]/bestaudio/best"),
         "-o".to_string(),
         "-".to_string(),
         "--".to_string(),
