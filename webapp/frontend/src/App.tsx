@@ -91,6 +91,8 @@ const STR = {
     heroTitle: 'Download media',
     heroText: 'Save video and audio from direct links.',
     heroBtn: 'Start a download',
+    apkBtn: 'Download APK',
+    apkAria: 'Download the TubeReap Android APK',
     mSent: 'Files sent',
     mSentNote: 'Sent to the browser',
     mErrors: 'Failed downloads',
@@ -235,6 +237,12 @@ const STR = {
     defFmtDesc: 'Preferred format when you start a download.',
     defFmtBest: 'Original file (default)',
     defFmtMp3: 'Audio MP3',
+    apkPanelTitle: 'Android app',
+    apkPanelSub: 'Install TubeReap on your phone.',
+    apkVersion: 'TubeReap 0.0.1A (ALPHA)',
+    apkDesc:
+      'Signed APK served directly by this server. Android may ask you to allow installs from this browser.',
+    footerApk: 'APK',
     logPanelSub2: 'Adjust how activity is recorded and shown.',
     autoScrollLabel: 'Auto-scroll to newest entry',
     autoScrollDesc: 'Keep the log scrolled to the end when new entries arrive.',
@@ -292,6 +300,8 @@ const STR = {
     heroTitle: 'Tải xuống media',
     heroText: 'Lưu video và âm thanh từ liên kết trực tiếp.',
     heroBtn: 'Tạo lượt tải',
+    apkBtn: 'Tải APK',
+    apkAria: 'Tải APK Android của TubeReap',
     mSent: 'Tệp đã gửi',
     mSentNote: 'Chuyển đến trình duyệt',
     mErrors: 'Lượt tải lỗi',
@@ -436,6 +446,12 @@ const STR = {
     defFmtDesc: 'Định dạng ưu tiên khi bắt đầu tải.',
     defFmtBest: 'Tệp gốc (mặc định)',
     defFmtMp3: 'Âm thanh MP3',
+    apkPanelTitle: 'Ứng dụng Android',
+    apkPanelSub: 'Cài TubeReap trên điện thoại.',
+    apkVersion: 'TubeReap 0.0.1A (ALPHA)',
+    apkDesc:
+      'APK đã ký, được phục vụ trực tiếp từ server này. Android có thể hỏi bạn cho phép cài đặt từ trình duyệt.',
+    footerApk: 'APK',
     logPanelSub2: 'Điều chỉnh cách ghi và hiển thị hoạt động.',
     autoScrollLabel: 'Tự cuộn tới mục mới nhất',
     autoScrollDesc: 'Giữ khung nhật ký ở cuối khi có thông báo mới.',
@@ -500,6 +516,12 @@ const I = {
     <>
       <path d="M12 3v12m-4-4 4 4 4-4" />
       <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+    </>
+  ),
+  android: (
+    <>
+      <path d="M7 10a5 5 0 0 1 10 0v6H7z" />
+      <path d="m8.5 7.5-1.5-2M15.5 7.5l1.5-2M10 13h.01M14 13h.01M9 19v1m6-1v1" />
     </>
   ),
   video: (
@@ -1265,15 +1287,21 @@ export default function App() {
               <div className="hero-copy">
                 <h2>{t.heroTitle}</h2>
                 <p>{t.heroText}</p>
-                <MotionButton
-                  type="button"
-                  className="btn btn-primary"
-                  whileTap={reduceMotion ? undefined : { scale: 0.98 }}
-                  onClick={() => setScreen('download')}
-                >
-                  <Icon>{I.download}</Icon>
-                  {t.heroBtn}
-                </MotionButton>
+                <div className="hero-actions">
+                  <MotionButton
+                    type="button"
+                    className="btn btn-primary"
+                    whileTap={reduceMotion ? undefined : { scale: 0.98 }}
+                    onClick={() => setScreen('download')}
+                  >
+                    <Icon>{I.download}</Icon>
+                    {t.heroBtn}
+                  </MotionButton>
+                  <a className="btn btn-secondary" href="/apk" download aria-label={t.apkAria}>
+                    <Icon>{I.android}</Icon>
+                    {t.apkBtn}
+                  </a>
+                </div>
               </div>
               <div className="hero-tile" aria-hidden="true">
                 <span className="hero-grid-overlay" />
@@ -1846,6 +1874,24 @@ export default function App() {
 
               <div className="panel">
                 <PanelHead
+                  icon={I.android}
+                  title={t.apkPanelTitle}
+                  sub={t.apkPanelSub}
+                />
+                <div className="setting-row">
+                  <div>
+                    <h3>{t.apkVersion}</h3>
+                    <p>{t.apkDesc}</p>
+                  </div>
+                  <a className="btn btn-primary" href="/apk" download aria-label={t.apkAria}>
+                    <Icon>{I.android}</Icon>
+                    {t.apkBtn}
+                  </a>
+                </div>
+              </div>
+
+              <div className="panel">
+                <PanelHead
                   icon={I.download}
                   title={t.navDownload}
                   sub={t.dlPanelSub}
@@ -1924,6 +1970,9 @@ export default function App() {
             <span className="footer-right">
               <Icon>{I.code}</Icon>
               {t.footerRust}
+              <a className="footer-terms" href="/apk" download>
+                {t.footerApk}
+              </a>
               <button type="button" className="footer-terms" onClick={() => setLegalOpen('terms')}>
                 {t.termsLink}
               </button>

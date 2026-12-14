@@ -13,6 +13,9 @@
   stream directly from the local server.
 - Unavailable YouTube formats fall back to the closest MP4/audio source
   instead of failing after the response has started.
+- The signed Android APK is also served by the web app itself at `/apk`
+  (or `/<name>.apk`), with download buttons on the overview, Settings and
+  footer, so `localhost:8080` no longer depends on the separate APK tunnel.
 
 ## 0.0.1A (ALPHA) — 2026-12-09
 

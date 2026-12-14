@@ -98,7 +98,13 @@ setsid nohup ./deploy/serveo-tunnels.sh >/dev/null 2>&1 &
 ```
 
 - Web: <https://tubereap.serveousercontent.com>
-- APK: <https://tubereap-apk.serveousercontent.com/TubeReap-0.0.1A.apk>
+- APK từ web app: <https://tubereap.serveousercontent.com/apk>
+- APK qua tunnel riêng: <https://tubereap-apk.serveousercontent.com/TubeReap-0.0.1A.apk>
+
+Web server đọc APK từ `../android/TubeReap-0.0.1A.apk` (hoặc biến
+`APK_PATH`) và phục vụ tại `/apk`, nên bản chạy ở `localhost:8080` cũng tải
+được APK mà không cần tunnel phụ. Nút **Tải APK** nằm ở trang Tổng quan,
+Cài đặt và chân trang.
 
 Script khởi động web server ở `localhost:8080` và HTTP server cho APK ở
 `localhost:8081` nếu chúng chưa chạy, giữ wake-lock trên Termux, rồi mở hai

@@ -62,6 +62,8 @@ async fn main() {
         .route("/api/health", get(health))
         .route("/api/info", post(info))
         .route("/api/download", get(download))
+        .route("/apk", get(apk_download))
+        .route("/TubeReap-0.0.1A.apk", get(apk_download))
         // React build output (hashed assets under /assets, fonts, favicon);
         // unknown paths fall back to index.html inside the handler.
         .route("/{*path}", get(frontend_asset))
@@ -227,6 +229,60 @@ async fn health(State(state): State<Arc<AppState>>) -> Json<Health> {
         version: VERSION,
         uptime_secs: state.started.elapsed().as_secs(),
     })
+}
+
+/// Locate the locally built APK. The deploy script runs the server from
+/// `webapp/`, so the repository copy is one directory up.
+fn apk_path() -> std::path::PathBuf {
+    if let Ok(path) = std::env::var("APK_PATH") {
+        if !path.trim().is_empty() {
+            return std::path::PathBuf::from(path);
+        }
+    }
+    let mut candidates = vec![
+        std::path::PathBuf::from("../android/TubeReap-0.0.1A.apk"),
+        std::path::PathBuf::from("android/TubeReap-0.0.1A.apk"),
+    ];
+    if let Ok(home) = std::env::var("HOME") {
+        candidates.push(
+            std::path::PathBuf::from(home).join("tubereap/android/TubeReap-0.0.1A.apk"),
+        );
+    }
+    candidates
+        .into_iter()
+        .find(|path| path.is_file())
+        .unwrap_or_else(|| std::path::PathBuf::from("../android/TubeReap-0.0.1A.apk"))
+}
+
+/// GET /apk — serve the signed Android build from the same origin as the app.
+async fn apk_download() -> Response {
+    let filename = "TubeReap-0.0.1A.apk";
+    let path = apk_path();
+    let bytes = match tokio::fs::read(&path).await {
+        Ok(bytes) => bytes,
+        Err(err) => {
+            eprintln!("Không đọc được APK tại {}: {err}", path.display());
+            return error(
+                StatusCode::NOT_FOUND,
+                "Chưa có APK trên server. Hãy build bằng android/build-apk.sh trước.",
+            );
+        }
+    };
+    Response::builder()
+        .header(
+            header::CONTENT_TYPE,
+            "application/vnd.android.package-archive",
+        )
+        .header(header::CONTENT_DISPOSITION, content_disposition(filename))
+        .header(header::CONTENT_LENGTH, bytes.len())
+        .header(header::CACHE_CONTROL, "public, max-age=3600")
+        .body(Body::from(bytes))
+        .unwrap_or_else(|_| {
+            error(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "Không tạo được phản hồi APK.",
+            )
+        })
 }
 
 #[derive(Deserialize)]
