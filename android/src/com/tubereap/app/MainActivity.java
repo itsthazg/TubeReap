@@ -274,8 +274,10 @@ public class MainActivity extends Activity implements Host, LogStore.Listener {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM);
-        dockParams.leftMargin = ui.dp(12);
-        dockParams.rightMargin = ui.dp(12);
+        /* Web dock: max-width 720px, centered, 12px side margins. */
+        float dockSide = Math.max(12f, (ui.viewportWidthDp() - 720f) / 2f);
+        dockParams.leftMargin = ui.dp(dockSide);
+        dockParams.rightMargin = ui.dp(dockSide);
         dockParams.bottomMargin = ui.dp(14);
         rootFrame.addView(dock, dockParams);
 
@@ -298,8 +300,10 @@ public class MainActivity extends Activity implements Host, LogStore.Listener {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setMinimumHeight(ui.dp(62));
-        bar.setPadding(ui.dp(16), ui.dp(8), ui.dp(12), ui.dp(8));
+        /* Web topbar: 68px desktop, 62px at the 640px breakpoint. */
+        bar.setMinimumHeight(ui.dp(ui.isPhone() ? 62 : 68));
+        int barSide = ui.dp(ui.pagePaddingDp());
+        bar.setPadding(barSide, ui.dp(8), barSide, ui.dp(8));
         wrap.addView(bar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -571,8 +575,11 @@ public class MainActivity extends Activity implements Host, LogStore.Listener {
         column.setOrientation(LinearLayout.VERTICAL);
         column.setGravity(Gravity.CENTER_HORIZONTAL);
 
+        /* Web boot icon: width min(144px, 26vmin). */
         int screenHeight = getResources().getDisplayMetrics().heightPixels;
-        int iconSide = Math.min(ui.dp(132), Math.round(screenHeight * 0.24f));
+        int screenWidth = getResources().getDisplayMetrics().widthPixels;
+        int iconSide = Math.min(ui.dp(144),
+                Math.round(Math.min(screenWidth, screenHeight) * 0.26f));
         ImageView mark = new ImageView(this);
         mark.setImageResource(R.drawable.brand_mark);
         mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -1262,7 +1269,7 @@ public class MainActivity extends Activity implements Host, LogStore.Listener {
         final Ui.Action learn = ui.secondaryButton(lang.s("cookieLearn"), 0);
         learn.view.setMinimumHeight(ui.dp(36));
         learn.view.setMinimumWidth(0);
-        learn.label.setTextSize(12 * ui.scale());
+        learn.label.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         learn.view.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -1274,7 +1281,7 @@ public class MainActivity extends Activity implements Host, LogStore.Listener {
         final Ui.Action accept = ui.downloadButton(lang.s("cookieAccept"), 0);
         accept.view.setMinimumHeight(ui.dp(36));
         accept.view.setMinimumWidth(0);
-        accept.label.setTextSize(12 * ui.scale());
+        accept.label.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         accept.view.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
@@ -1292,8 +1299,10 @@ public class MainActivity extends Activity implements Host, LogStore.Listener {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM);
-        cookieParams.leftMargin = ui.dp(12);
-        cookieParams.rightMargin = ui.dp(12);
+        /* Web cookie banner: max-width 640px, centered. */
+        float cookieSide = Math.max(12f, (ui.viewportWidthDp() - 640f) / 2f);
+        cookieParams.leftMargin = ui.dp(cookieSide);
+        cookieParams.rightMargin = ui.dp(cookieSide);
         cookieParams.bottomMargin = ui.dp(92);
         rootFrame.addView(cookieBanner, cookieParams);
     }

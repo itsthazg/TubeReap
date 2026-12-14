@@ -95,7 +95,7 @@ public final class DownloadScreen {
         inputGroup.setMinimumHeight(ui.dp(56));
         inputGroup.setBackground(ui.rounded(t.field, t.fieldBorder, 1, 10));
         urlEdit = field.edit;
-        urlEdit.setTextSize(16 * ui.scale());
+        /* 16px like the web input (already set by Ui.field); >=16 stops IME zoom. */
         urlEdit.setInputType(android.text.InputType.TYPE_CLASS_TEXT
                 | android.text.InputType.TYPE_TEXT_VARIATION_URI);
         urlEdit.setImeOptions(EditorInfo.IME_ACTION_GO);
@@ -140,7 +140,7 @@ public final class DownloadScreen {
         /* ------------------------------------------------------ meta card */
         metaHost = ui.column();
         metaHost.setVisibility(View.GONE);
-        LinearLayout metaCard = ui.column();
+        LinearLayout metaCard = new LinearLayout(ui.context);
         metaCard.setBackground(ui.rounded(t.field, t.line, 1, Ui.R_CONTROL));
         metaCard.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
 
@@ -148,26 +148,46 @@ public final class DownloadScreen {
         metaThumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
         metaThumb.setBackground(ui.rounded(t.logInset, 0, 0, Ui.R_SMALL));
         metaThumb.setClipToOutline(true);
-        metaCard.addView(metaThumb, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(158)));
+
+        /* Web meta card: row with a 128px (96px <=640px) 16:9 thumb,
+           stacking to a full-width thumb at the 510px breakpoint. */
+        LinearLayout metaTexts = ui.column();
+        if (ui.isSmall()) {
+            metaCard.setOrientation(LinearLayout.VERTICAL);
+            metaTexts.setLayoutParams(ui.match());
+            metaCard.addView(metaThumb, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(158)));
+        } else {
+            metaCard.setOrientation(LinearLayout.HORIZONTAL);
+            metaCard.setGravity(Gravity.TOP);
+            int thumbW = ui.isPhone() ? 96 : 128;
+            metaCard.addView(metaThumb, new LinearLayout.LayoutParams(
+                    ui.dp(thumbW), ui.dp(thumbW * 9f / 16f)));
+            LinearLayout.LayoutParams textsParams = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            textsParams.leftMargin = ui.dp(14);
+            metaTexts.setLayoutParams(textsParams);
+        }
 
         metaTitle = ui.text("", 14, 600, t.ink);
         metaTitle.setMaxLines(2);
         metaTitle.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams metaTitleParams = ui.match();
-        metaTitleParams.topMargin = ui.dp(10);
-        metaCard.addView(metaTitle, metaTitleParams);
+        metaTitleParams.topMargin = ui.isSmall() ? ui.dp(10) : 0;
+        metaTexts.addView(metaTitle, metaTitleParams);
 
         metaLine = ui.subtle("", 12);
         metaLine.setMaxLines(2);
         LinearLayout.LayoutParams metaLineParams = ui.match();
         metaLineParams.topMargin = ui.dp(2);
-        metaCard.addView(metaLine, metaLineParams);
+        metaTexts.addView(metaLine, metaLineParams);
 
         metaExtra = ui.monoText("", 11, 400, t.muted);
         LinearLayout.LayoutParams metaExtraParams = ui.match();
         metaExtraParams.topMargin = ui.dp(2);
-        metaCard.addView(metaExtra, metaExtraParams);
+        metaTexts.addView(metaExtra, metaExtraParams);
+
+        metaCard.addView(metaTexts);
 
         metaHost.addView(metaCard, ui.match());
         LinearLayout.LayoutParams metaParams = ui.match();
@@ -389,11 +409,12 @@ public final class DownloadScreen {
         cell.setMinimumHeight(ui.dp(52));
         cell.setPadding(ui.dp(4), 0, ui.dp(4), 0);
 
-        ImageView iconView = ui.icon(icon, 18, t.muted);
+        ImageView iconView = ui.icon(icon, ui.isPhone() ? 16 : 20, t.muted);
         cell.addView(iconView);
-        TextView text = ui.text(label, 16, 600, t.muted);
+        /* Web fmt tabs: 20px desktop, 15px at the 640px breakpoint. */
+        TextView text = ui.text(label, ui.isPhone() ? 15 : 20, 600, t.muted);
         LinearLayout.LayoutParams textParams = ui.wrap();
-        textParams.leftMargin = ui.dp(6);
+        textParams.leftMargin = ui.dp(ui.isPhone() ? 4 : 8);
         cell.addView(text, textParams);
 
         cell.setOnClickListener(new View.OnClickListener() {
@@ -522,39 +543,61 @@ public final class DownloadScreen {
         }
     }
 
+    /* Web .fmt-table column widths: 44/18/38 desktop, 38/19/43 <=640px,
+       36/20/44 <=400px. */
+    private int[] columnWeights() {
+        if (ui.isCompact()) {
+            return new int[]{36, 20, 44};
+        }
+        if (ui.isPhone()) {
+            return new int[]{38, 19, 43};
+        }
+        return new int[]{44, 18, 38};
+    }
+
     private View headerRow() {
         LinearLayout row = ui.row();
-        row.setPadding(ui.dp(6), 0, ui.dp(6), 0);
-        row.addView(headerCell(lang.s("thFileType"), 44), weight(44));
-        row.addView(headerCell(lang.s("thFormat"), 18), weight(18));
-        row.addView(headerCell(lang.s("thAction"), 38), weight(38));
+        int[] w = columnWeights();
+        row.addView(headerCell(lang.s("thFileType")), weight(w[0]));
+        row.addView(headerCell(lang.s("thFormat")), weight(w[1]));
+        row.addView(headerCell(lang.s("thAction")), weight(w[2]));
         return row;
     }
 
-    private TextView headerCell(String text, int weight) {
-        TextView view = ui.text(text, 12, 400, t.ink);
-        view.setPadding(ui.dp(8), ui.dp(12), ui.dp(8), ui.dp(12));
+    private TextView headerCell(String text) {
+        boolean phone = ui.isPhone();
+        /* Web th: 16px/14px 16px padding desktop, 12px/9px 6px <=640px. */
+        TextView view = ui.text(text, phone ? 12 : 16, 400, t.ink);
+        view.setPadding(ui.dp(phone ? 6 : 16), ui.dp(phone ? 9 : 14),
+                ui.dp(phone ? 6 : 16), ui.dp(phone ? 9 : 14));
         return view;
     }
 
     private View tableRow(MediaInfo.Row row) {
+        boolean phone = ui.isPhone();
+        int[] w = columnWeights();
         LinearLayout line = ui.row();
         line.setGravity(Gravity.CENTER_VERTICAL);
-        line.setPadding(ui.dp(6), ui.dp(8), ui.dp(6), ui.dp(8));
+        /* Web td padding: 18px 16px desktop, 11px 8px <=640px. */
+        line.setPadding(0, ui.dp(phone ? 11 : 18), 0, ui.dp(phone ? 11 : 18));
+        int cellPad = ui.dp(phone ? 8 : 16);
 
-        TextView type = ui.text(row.label, 14, 400, t.ink);
+        /* Web td font: 20px desktop, 14px <=640px. */
+        TextView type = ui.text(row.label, phone ? 14 : 20, 400, t.ink);
         type.setMaxLines(2);
         type.setEllipsize(TextUtils.TruncateAt.END);
-        type.setPadding(ui.dp(8), 0, ui.dp(8), 0);
-        line.addView(type, weight(44));
+        type.setPadding(cellPad, 0, cellPad, 0);
+        line.addView(type, weight(w[0]));
 
-        TextView auto = ui.text("Auto", 14, 400, t.ink);
-        auto.setPadding(ui.dp(8), 0, ui.dp(8), 0);
-        line.addView(auto, weight(18));
+        TextView auto = ui.text("Auto", phone ? 14 : 20, 400, t.ink);
+        auto.setPadding(cellPad, 0, cellPad, 0);
+        line.addView(auto, weight(w[1]));
 
+        /* Web .btn-download: min-height 54px desktop, 42px <=640px. */
+        int btnHeight = phone ? 42 : 54;
         final Ui.Action button = ui.downloadButton(lang.s("downloadBtn"),
                 R.drawable.ic_download);
-        button.view.setMinimumHeight(ui.dp(42));
+        button.view.setMinimumHeight(ui.dp(btnHeight));
         button.view.setMinimumWidth(0);
         button.view.setPadding(ui.dp(6), 0, ui.dp(6), 0);
         boolean thisBusy = host.busyDownload()
@@ -573,10 +616,10 @@ public final class DownloadScreen {
         });
         LinearLayout actionCell = ui.row();
         actionCell.setGravity(Gravity.CENTER_VERTICAL);
-        actionCell.setPadding(ui.dp(2), 0, ui.dp(2), 0);
+        actionCell.setPadding(cellPad, 0, cellPad, 0);
         actionCell.addView(button.view, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(42)));
-        line.addView(actionCell, weight(38));
+                ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(btnHeight)));
+        line.addView(actionCell, weight(w[2]));
         return line;
     }
 
@@ -636,7 +679,19 @@ public final class DownloadScreen {
         stepsParams.topMargin = ui.dp(14);
         section.addView(steps, stepsParams);
         List<String[]> items = lang.pairs("steps");
+        /* Web .y2-steps: 3 columns >900px, one column at/below. */
+        int cols = ui.viewportWidthDp() > Ui.BP_TABLET ? 3 : 1;
+        LinearLayout stepRow = null;
         for (int i = 0; i < items.size(); i++) {
+            if (i % cols == 0) {
+                stepRow = ui.row();
+                stepRow.setGravity(Gravity.TOP);
+                LinearLayout.LayoutParams stepRowParams = ui.match();
+                if (i > 0) {
+                    stepRowParams.topMargin = ui.dp(12);
+                }
+                steps.addView(stepRow, stepRowParams);
+            }
             LinearLayout card = ui.panel();
             card.setPadding(ui.dp(18), ui.dp(18), ui.dp(18), ui.dp(18));
             TextView number = ui.text(String.valueOf(i + 1), 14, 700, t.onAccent);
@@ -651,11 +706,12 @@ public final class DownloadScreen {
             LinearLayout.LayoutParams bodyParams = ui.match();
             bodyParams.topMargin = ui.dp(6);
             card.addView(body, bodyParams);
-            LinearLayout.LayoutParams cardParams = ui.match();
-            if (i > 0) {
-                cardParams.topMargin = ui.dp(12);
+            LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            if (i % cols > 0) {
+                cardParams.leftMargin = ui.dp(12);
             }
-            steps.addView(card, cardParams);
+            stepRow.addView(card, cardParams);
         }
         return section;
     }
@@ -672,7 +728,19 @@ public final class DownloadScreen {
         int[] icons = {R.drawable.ic_check, R.drawable.ic_bolt, R.drawable.ic_user,
                 R.drawable.ic_layers, R.drawable.ic_download, R.drawable.ic_monitor};
         List<String[]> items = lang.pairs("adv");
+        /* Web .y2-adv-grid: 3 columns >900px, 2 columns <=900px, 1 <=640px. */
+        int cols = ui.viewportWidthDp() > Ui.BP_TABLET ? 3 : (ui.isPhone() ? 1 : 2);
+        LinearLayout advRow = null;
         for (int i = 0; i < items.size(); i++) {
+            if (i % cols == 0) {
+                advRow = ui.row();
+                advRow.setGravity(Gravity.TOP);
+                LinearLayout.LayoutParams advRowParams = ui.match();
+                if (i > 0) {
+                    advRowParams.topMargin = ui.dp(12);
+                }
+                grid.addView(advRow, advRowParams);
+            }
             LinearLayout card = ui.panel();
             card.setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(16));
             card.addView(ui.tile(40, icons[i % icons.length],
@@ -685,11 +753,12 @@ public final class DownloadScreen {
             LinearLayout.LayoutParams bodyParams = ui.match();
             bodyParams.topMargin = ui.dp(5);
             card.addView(body, bodyParams);
-            LinearLayout.LayoutParams cardParams = ui.match();
-            if (i > 0) {
-                cardParams.topMargin = ui.dp(12);
+            LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            if (i % cols > 0) {
+                cardParams.leftMargin = ui.dp(12);
             }
-            grid.addView(card, cardParams);
+            advRow.addView(card, cardParams);
         }
         return section;
     }

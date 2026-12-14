@@ -93,8 +93,8 @@ public final class Components {
         intro.setPadding(0, ui.dp(26), 0, ui.dp(18));
 
         LinearLayout texts = ui.column();
-        texts.addView(ui.title(title, ui.context.getResources().getDisplayMetrics().widthPixels
-                / ui.density() < 640 ? 28 : 32, ui.t.ink));
+        /* Web h1: 32px desktop, 28px at the 640px breakpoint. */
+        texts.addView(ui.title(title, ui.isPhone() ? 28 : 32, ui.t.ink));
         TextView desc = ui.subtle(description, 13);
         LinearLayout.LayoutParams descParams = ui.match();
         descParams.topMargin = ui.dp(4);

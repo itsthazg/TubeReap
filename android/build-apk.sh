@@ -14,7 +14,7 @@ set -euo pipefail
 
 VERSION="0.0.1A"
 VERSION_NAME="$VERSION (ALPHA)"
-VERSION_CODE="4"
+VERSION_CODE="5"
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 BUILD="$HERE/build-native"

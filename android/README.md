@@ -15,7 +15,7 @@ choices, legal dialogs, cookie banner, EN/VI switch, boot screen and the
   server, so the app needs network access to that server. Files are saved
   in the public **Downloads** folder with the system notification.
 - Android 9+ (minSdk 28, targetSdk 37).
-- Package: `com.tubereap.app`, versionCode 4,
+- Package: `com.tubereap.app`, versionCode 5,
   versionName `0.0.1A (ALPHA)`.
 - No bundled native library: the APK is DEX + resources + font/string
   assets (about 504 KB).
@@ -36,7 +36,7 @@ The script uses only Termux packages (`openjdk`, `aapt2`, `d8`, `apksigner`,
 `android/android.jar` (ignored by git).
 
 Output: `android/TubeReap-0.0.1A.apk`. The APK is gitignored and is served
-by the web app at `/apk`. The buttons in the web UI use `/apk?v=4` so
+by the web app at `/apk`. The buttons in the web UI use `/apk?v=5` so
 browsers do not reuse a cached older APK.
 
 The project release key is `android/tubereap-release.keystore` (self-signed
@@ -55,7 +55,9 @@ installing this APK.
 - `src/com/tubereap/app/` — `MainActivity` (shell, DownloadManager, health
   polling, legal dialogs, cookie banner), `OverviewScreen`,
   `DownloadScreen`, `LogScreen`, `SettingsScreen`, plus the `Ui`/`Theme`
-  toolkit ported to the current web CSS tokens.
+  toolkit ported to the current web CSS tokens. UI scale is 1 CSS px = 1 dp
+  (text in DIP), with the web's 900/640/510/400px breakpoints — there is no
+  width-based shrink factor.
 - `assets/strings.json` — EN/VI copy generated from the web app's STR
   table, so the APK and the browser use identical wording.
 - `assets/fonts/` — Be Vietnam Pro + IBM Plex Mono, same as the web app.

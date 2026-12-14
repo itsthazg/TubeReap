@@ -153,7 +153,7 @@ public final class Server {
     }
 
     public String apkUrl() {
-        return base + "/apk?v=4";
+        return base + "/apk?v=5";
     }
 
     private Health healthAt(String origin) {

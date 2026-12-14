@@ -28,6 +28,11 @@ import java.util.Map;
 /**
  * Small toolkit that builds the DESIGN.md components in code. Widgets only
  * receive colors from {@link Theme}; no view hardcodes a token.
+ *
+ * <p>Scale model mirrors the web app (styles.css): there is no global
+ * width-based scale factor. CSS px map 1:1 to dp, text is sized in DIP so
+ * it does not drift with the system font scale, and layout changes come
+ * from the same max-width breakpoints the web uses (900/640/510/400).</p>
  */
 public final class Ui {
     public static final int TONE_SUCCESS = 0;
@@ -45,29 +50,54 @@ public final class Ui {
 
     private static final String FONT_DIR = "fonts/";
 
-    /** Phone design width; the layout scales to the real viewport width. */
-    private static final float DESIGN_WIDTH_DP = 420f;
+    /* Web breakpoints from styles.css (@media max-width), in CSS px == dp. */
+    public static final float BP_TABLET = 900f;
+    public static final float BP_PHONE = 640f;
+    public static final float BP_SMALL = 510f;
+    public static final float BP_COMPACT = 400f;
 
     public final Context context;
     public final Theme t;
     private final float density;
-    private final float scale;
+    private final float viewportWidthDp;
     private final Map<String, Typeface> typefaces = new HashMap<String, Typeface>();
 
     public Ui(Context context, Theme theme) {
         this.context = context;
         this.t = theme;
         this.density = context.getResources().getDisplayMetrics().density;
-        float widthDp = context.getResources().getDisplayMetrics().widthPixels / density;
-        this.scale = Math.max(0.72f, Math.min(1f, widthDp / DESIGN_WIDTH_DP));
+        this.viewportWidthDp = context.getResources().getDisplayMetrics().widthPixels
+                / density;
     }
 
-    public int dp(float value) {
-        return Math.round(value * density * scale);
+    /** CSS px to physical px, 1:1 like the web — never scaled by width. */
+    public int dp(float cssPx) {
+        return Math.round(cssPx * density);
     }
 
-    public float scale() {
-        return scale;
+    /** Viewport width in CSS px (dp), the value the web breakpoints test. */
+    public float viewportWidthDp() {
+        return viewportWidthDp;
+    }
+
+    /** True at or below the 640px web breakpoint. */
+    public boolean isPhone() {
+        return viewportWidthDp <= BP_PHONE;
+    }
+
+    /** True at or below the 510px web breakpoint (stacked meta/hero). */
+    public boolean isSmall() {
+        return viewportWidthDp <= BP_SMALL;
+    }
+
+    /** True at or below the 400px web breakpoint (compact format table). */
+    public boolean isCompact() {
+        return viewportWidthDp <= BP_COMPACT;
+    }
+
+    /** Page side padding: clamp(16px, 4vw, 32px), exactly like .page. */
+    public float pagePaddingDp() {
+        return Math.max(16f, Math.min(32f, viewportWidthDp * 0.04f));
     }
 
     public float density() {
@@ -114,18 +144,22 @@ public final class Ui {
 
     /* ---------------------------------------------------------------- text */
 
-    public TextView text(CharSequence value, float sizeSp, int weight, int color) {
+    /**
+     * Text at a CSS px size. DIP (not SP) keeps it fixed like web px,
+     * independent of the system font-scale setting.
+     */
+    public TextView text(CharSequence value, float sizePx, int weight, int color) {
         TextView view = new TextView(context);
         view.setText(value);
-        view.setTextSize(sizeSp * scale);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_DIP, sizePx);
         view.setTextColor(color);
         view.setTypeface(sans(weight));
         view.setIncludeFontPadding(false);
         return view;
     }
 
-    public TextView monoText(CharSequence value, float sizeSp, int weight, int color) {
-        TextView view = text(value, sizeSp, weight, color);
+    public TextView monoText(CharSequence value, float sizePx, int weight, int color) {
+        TextView view = text(value, sizePx, weight, color);
         view.setTypeface(mono(weight));
         return view;
     }
@@ -287,7 +321,10 @@ public final class Ui {
     /** Heading row: 40dp icon tile, title and optional subtitle. */
     public LinearLayout panelHeading(int iconRes, CharSequence title, CharSequence subtitle) {
         LinearLayout row = row();
-        row.setPadding(dp(16), dp(14), dp(16), dp(14));
+        /* Web: 22px/24px on desktop, 17px/16px at the 640px breakpoint. */
+        float padX = isPhone() ? 16f : 24f;
+        float padY = isPhone() ? 17f : 22f;
+        row.setPadding(dp(padX), dp(padY), dp(padX), dp(padY));
         row.addView(tile(40, iconRes, t.accentSoft, t.accentText, R_CONTROL));
 
         LinearLayout texts = column();
@@ -343,7 +380,7 @@ public final class Ui {
         edit.setPadding(dp(10), 0, dp(6), 0);
         edit.setTextColor(t.ink);
         edit.setHintTextColor(t.muted);
-        edit.setTextSize(16 * scale);
+        edit.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
         edit.setTypeface(monoType ? mono(500) : sans(400));
         edit.setIncludeFontPadding(false);
         edit.setMinHeight(dp(46));
@@ -704,10 +741,11 @@ public final class Ui {
         return scroll;
     }
 
-    /** Column with the 16dp phone page margin. */
+    /** Column with the web page margin: clamp(16px, 4vw, 32px) per side. */
     public LinearLayout page() {
         LinearLayout content = column();
-        content.setPadding(dp(16), 0, dp(16), 0);
+        int side = dp(pagePaddingDp());
+        content.setPadding(side, 0, side, 0);
         return content;
     }
 

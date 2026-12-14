@@ -145,7 +145,7 @@ public final class OverviewScreen {
             }
         });
 
-        float widthDp = ui.context.getResources().getDisplayMetrics().widthPixels / ui.density();
+        float widthDp = ui.viewportWidthDp();
         if (widthDp < 380) {
             actions.setOrientation(LinearLayout.VERTICAL);
             actions.addView(start.view, new LinearLayout.LayoutParams(
@@ -165,7 +165,8 @@ public final class OverviewScreen {
         hero.addView(left, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        if (widthDp >= 510) {
+        /* Web hides the hero tile at the 510px breakpoint. */
+        if (!ui.isSmall()) {
             HeroTile tile = new HeroTile(ui.context, ui);
             LinearLayout.LayoutParams tileParams =
                     new LinearLayout.LayoutParams(ui.dp(110), ui.dp(154));
@@ -185,7 +186,8 @@ public final class OverviewScreen {
         LinearLayout.LayoutParams cardParams =
                 new LinearLayout.LayoutParams(0, ui.dp(106), 1f);
         if (index > 0) {
-            cardParams.leftMargin = ui.dp(6);
+            /* Web metrics gap: 12px desktop, 6px at the 640px breakpoint. */
+            cardParams.leftMargin = ui.dp(ui.isPhone() ? 6 : 12);
         }
         row.addView(card, cardParams);
 
@@ -212,8 +214,8 @@ public final class OverviewScreen {
         captionParams.topMargin = ui.dp(2);
         card.addView(caption, captionParams);
 
-        float widthDp = ui.context.getResources().getDisplayMetrics().widthPixels / ui.density();
-        if (widthDp >= 640) {
+        /* Web hides the metric note at the 640px breakpoint. */
+        if (!ui.isPhone()) {
             TextView noteView = ui.subtle(note, 11);
             card.addView(noteView);
         }

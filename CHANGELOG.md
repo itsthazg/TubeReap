@@ -22,9 +22,13 @@
   It calls the server JSON API (localhost first, then the public Serveo
   URL) and saves through Android's DownloadManager into the public
   Downloads folder. Extraction/remuxing still runs on the Rust server.
+- Native UIScale follows the web model instead of shrinking the whole UI
+  to a 420dp design width: CSS px map 1:1 to dp, text uses DIP like web px,
+  page padding is `clamp(16px, 4vw, 32px)`, and layout switches at the
+  same 900/640/510/400 breakpoints as `styles.css`.
 - APK downloads are sent with `Cache-Control: no-store`, and the web UI links
-  use `/apk?v=4`, so a rebuilt APK is never replaced by a browser-cached old
-  build. Build with `android/build-apk.sh` (versionCode 4); the previous
+  use `/apk?v=5`, so a rebuilt APK is never replaced by a browser-cached old
+  build. Build with `android/build-apk.sh` (versionCode 5); the previous
   WebView shell was removed.
 
 ## 0.0.1A (ALPHA) — 2026-12-09
