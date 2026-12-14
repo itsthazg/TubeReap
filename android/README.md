@@ -1,22 +1,27 @@
 # TubeReap for Android
 
-The current APK is a WebView shell around the TubeReap web app. It shows the
-same interface as `localhost:8080` — the Audio/Video/Other format picker,
-MP4/MP3 options, bilingual legal dialogs, cookie banner, light/dark theme and
-the `0.0.1A (ALPHA)` version — and hands downloads to Android's
-DownloadManager.
+The APK is a **native Android app** — Java views built in code, no WebView.
+It mirrors the current web UI at `localhost:8080`: Overview / Download /
+Log / Settings, the Audio / Video / Other format tabs with MP4 and MP3
+choices, legal dialogs, cookie banner, EN/VI switch, boot screen and the
+`0.0.1A (ALPHA)` version label.
 
-- On the phone running the Termux server it loads `http://127.0.0.1:8080/`.
-- On another device, or when the local server is not running, it falls back
-  to <https://tubereap.serveousercontent.com/>.
-- The app needs the TubeReap server (and, for the public URL, the Serveo
-  tunnel) to be running. It is a client for the Rust download engine, not an
-  offline standalone downloader.
-- Files are saved in the public **Downloads** folder. Android shows the
-  DownloadManager notification with progress and completion.
-- Android 9+ (minSdk 28, targetSdk 37) using the system WebView.
-- Package: `com.tubereap.app`, versionCode 3, versionName `0.0.1A (ALPHA)`.
-- ABI: none; the APK contains only Java/DEX and resources.
+- The UI is native. It calls the TubeReap Rust server's JSON API
+  (`/api/health`, `/api/info`, `/api/download`) from Java, then hands the
+  chosen format to Android's DownloadManager.
+- Server selection: `http://127.0.0.1:8080` when the Termux server runs on
+  this phone, otherwise <https://tubereap.serveousercontent.com/>.
+- Extraction and remuxing (yt-dlp/ffmpeg, e.g. YouTube) still happen on the
+  server, so the app needs network access to that server. Files are saved
+  in the public **Downloads** folder with the system notification.
+- Android 9+ (minSdk 28, targetSdk 37).
+- Package: `com.tubereap.app`, versionCode 4,
+  versionName `0.0.1A (ALPHA)`.
+- No bundled native library: the APK is DEX + resources + font/string
+  assets (about 504 KB).
+
+`localhost:8080` remains the full web interface. This APK does not replace
+it; both are clients of the same server.
 
 ## Build
 
@@ -30,9 +35,9 @@ The script uses only Termux packages (`openjdk`, `aapt2`, `d8`, `apksigner`,
 `zip`, `curl`). It downloads the Android 37 platform jar on first use into
 `android/android.jar` (ignored by git).
 
-Output: `android/TubeReap-0.0.1A.apk` (about 72 KB). The APK is gitignored
-and is served by the web app at `/apk`. The buttons in the web UI use
-`/apk?v=3` so browsers do not reuse a cached older APK.
+Output: `android/TubeReap-0.0.1A.apk`. The APK is gitignored and is served
+by the web app at `/apk`. The buttons in the web UI use `/apk?v=4` so
+browsers do not reuse a cached older APK.
 
 The project release key is `android/tubereap-release.keystore` (self-signed
 sideload key, alias/password `tubereap`). The current build is signed with
@@ -45,22 +50,18 @@ certificate SHA-256:
 If the installed copy was signed with an older key, uninstall it before
 installing this APK.
 
-## Legacy native app
+## Layout
 
-The old standalone Java front end around the `tubereap` CLI is still in
-`src/`, with its own manifest and build script:
-
-```sh
-bash android/build-native-apk.sh
-```
-
-Output: `android/TubeReap-0.0.1A-native.apk` (about 2.2 MB, arm64-v8a,
-versionCode 2). It predates the current web UI and legal pages and only
-handles direct `http(s)` media, so the WebView APK above is the supported
-build.
+- `src/com/tubereap/app/` — `MainActivity` (shell, DownloadManager, health
+  polling, legal dialogs, cookie banner), `OverviewScreen`,
+  `DownloadScreen`, `LogScreen`, `SettingsScreen`, plus the `Ui`/`Theme`
+  toolkit ported to the current web CSS tokens.
+- `assets/strings.json` — EN/VI copy generated from the web app's STR
+  table, so the APK and the browser use identical wording.
+- `assets/fonts/` — Be Vietnam Pro + IBM Plex Mono, same as the web app.
 
 ## Scope
 
-The WebView APK exposes everything the web app supports, including YouTube
-through the server's `yt-dlp`/`ffmpeg` bridge. It requires network access to
-the TubeReap server; it cannot download media by itself.
+The native APK exposes everything the web app supports, including YouTube
+through the server's `yt-dlp`/`ffmpeg` bridge. It requires network access
+to the TubeReap server; it cannot download media by itself.

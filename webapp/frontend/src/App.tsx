@@ -1297,7 +1297,7 @@ export default function App() {
                     <Icon>{I.download}</Icon>
                     {t.heroBtn}
                   </MotionButton>
-                  <a className="btn btn-secondary" href="/apk?v=3" download aria-label={t.apkAria}>
+                  <a className="btn btn-secondary" href="/apk?v=4" download aria-label={t.apkAria}>
                     <Icon>{I.android}</Icon>
                     {t.apkBtn}
                   </a>
@@ -1883,7 +1883,7 @@ export default function App() {
                     <h3>{t.apkVersion}</h3>
                     <p>{t.apkDesc}</p>
                   </div>
-                  <a className="btn btn-primary" href="/apk?v=3" download aria-label={t.apkAria}>
+                  <a className="btn btn-primary" href="/apk?v=4" download aria-label={t.apkAria}>
                     <Icon>{I.android}</Icon>
                     {t.apkBtn}
                   </a>
@@ -1970,7 +1970,7 @@ export default function App() {
             <span className="footer-right">
               <Icon>{I.code}</Icon>
               {t.footerRust}
-              <a className="footer-terms" href="/apk?v=3" download>
+              <a className="footer-terms" href="/apk?v=4" download>
                 {t.footerApk}
               </a>
               <button type="button" className="footer-terms" onClick={() => setLegalOpen('terms')}>

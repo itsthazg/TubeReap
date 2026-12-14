@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Light canvas; MainActivity repaints the window for the dark theme. -->
-    <color name="canvas">#FDFDFF</color>
+    <color name="canvas">#F2F2F4</color>
 </resources>

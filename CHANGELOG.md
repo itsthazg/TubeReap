@@ -16,15 +16,16 @@
 - The signed Android APK is also served by the web app itself at `/apk`
   (or `/<name>.apk`), with download buttons on the overview, Settings and
   footer, so `localhost:8080` no longer depends on the separate APK tunnel.
-- The Android APK is now a WebView client of the web app instead of the old
-  native Java screens. It loads `localhost:8080` first and falls back to the
-  public Serveo URL, so it has the current format picker, legal dialogs,
-  bilingual UI and cookie banner. Downloads go through Android's
-  DownloadManager into the public Downloads folder.
+- The Android APK is now a **native** Java app (no WebView) that mirrors
+  the current web UI: Overview/Download/Log/Settings, Audio/Video/Other
+  format tabs, legal dialogs, cookie banner, EN/VI switch and boot screen.
+  It calls the server JSON API (localhost first, then the public Serveo
+  URL) and saves through Android's DownloadManager into the public
+  Downloads folder. Extraction/remuxing still runs on the Rust server.
 - APK downloads are sent with `Cache-Control: no-store`, and the web UI links
-  use `/apk?v=3`, so a rebuilt APK is never replaced by a browser-cached old
-  build. The legacy standalone front end remains as
-  `android/build-native-apk.sh`.
+  use `/apk?v=4`, so a rebuilt APK is never replaced by a browser-cached old
+  build. Build with `android/build-apk.sh` (versionCode 4); the previous
+  WebView shell was removed.
 
 ## 0.0.1A (ALPHA) — 2026-12-09
 

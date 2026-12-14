@@ -1,166 +1,243 @@
 package com.tubereap.app;
 
+import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
+import android.net.Uri;
 import android.text.Editable;
-import android.text.SpannableString;
+import android.text.SpannableStringBuilder;
 import android.text.Spanned;
+import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.text.method.LinkMovementMethod;
+import android.text.style.ClickableSpan;
 import android.text.style.ForegroundColorSpan;
-import android.text.style.TypefaceSpan;
+import android.text.style.UnderlineSpan;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 
-/** "Tải xuống" screen (DESIGN.md section 5.2). */
+/** Native version of the Y2Mate-style download screen. */
 public final class DownloadScreen {
     private final Host host;
     private final Ui ui;
+    private final Lang lang;
+    private final Theme t;
     private final ScrollView root;
+    private final EditText urlEdit;
+    private final LinearLayout pasteButton;
+    private final TextView errorView;
+    private final Ui.Action startButton;
+    private final LinearLayout metaHost;
+    private final ImageView metaThumb;
+    private final TextView metaTitle;
+    private final TextView metaLine;
+    private final TextView metaExtra;
+    private final LinearLayout formatBlock;
+    private final LinearLayout tabList;
+    private final List<LinearLayout> tabCells = new ArrayList<LinearLayout>();
+    private final List<TextView> tabLabels = new ArrayList<TextView>();
+    private final List<ImageView> tabIcons = new ArrayList<ImageView>();
+    private final LinearLayout tableHost;
+    private final LinearLayout progressWrap;
+    private final ProgressBar progressBar;
+    private final TextView progressText;
+    private Ui.Badge notesBadge;
+    private final List<TextView> faqAnswers = new ArrayList<TextView>();
+    private final List<ImageView> faqChevrons = new ArrayList<ImageView>();
 
-    private final Ui.Field urlField;
-    private final Ui.Field formatField;
-    private final TextView urlError;
-    private final LinearLayout pasteAction;
-    private final Ui.Action formatToggle;
-    private final Ui.Action listAction;
-    private final Ui.Action downloadAction;
-    private final LinearLayout chipsBlock;
-    private final List<LinearLayout> chips = new ArrayList<LinearLayout>();
-    private final List<String> chipCodes = new ArrayList<String>();
-    private Ui.Badge badge;
+    private MediaInfo shownInfo;
+    private String shownTab;
+    private int openFaq = -1;
+    private String loadedThumb;
+    private boolean syncingText;
 
     public DownloadScreen(Host host) {
         this.host = host;
         this.ui = host.ui();
-        final Theme t = ui.t;
+        this.lang = host.lang();
+        this.t = ui.t;
 
         LinearLayout page = ui.page();
+        page.addView(Components.intro(ui, lang.s("dlTitle"), lang.s("dlDesc"), null));
 
-        LinearLayout intro = ui.column();
-        intro.setPadding(0, ui.dp(26), 0, 0);
-        intro.addView(ui.title("Tải xuống", 32, t.ink), ui.match());
-        TextView description =
-                ui.subtle("Dán đường dẫn tệp, chọn định dạng rồi bắt đầu tải.", 13);
-        LinearLayout.LayoutParams descriptionParams = ui.match();
-        descriptionParams.topMargin = ui.dp(6);
-        intro.addView(description, descriptionParams);
-        page.addView(intro, ui.match());
+        LinearLayout stack = ui.column();
+        page.addView(stack, ui.match());
 
-        LinearLayout settings = ui.panel();
-        LinearLayout.LayoutParams panelParams = ui.match();
-        panelParams.topMargin = ui.dp(14);
-        page.addView(settings, panelParams);
+        /* ---------------------------------------------------- setup panel */
+        LinearLayout setup = ui.panel();
+        setup.addView(ui.panelHeading(R.drawable.ic_sliders,
+                lang.s("setupTitle"), lang.s("setupSub")));
+        setup.addView(ui.divider());
 
-        settings.addView(ui.panelHeading(R.drawable.ic_sliders,
-                "Thiết lập tải xuống", "Chọn nguồn và định dạng tệp."));
-        settings.addView(ui.divider());
+        LinearLayout fields = ui.column();
+        fields.setPadding(ui.dp(16), ui.dp(20), ui.dp(16), ui.dp(20));
+        setup.addView(fields);
 
-        LinearLayout body = ui.column();
-        body.setPadding(ui.dp(16), ui.dp(19), ui.dp(16), ui.dp(19));
-        settings.addView(body, ui.match());
+        TextView urlLabel = ui.label(lang.s("urlLabel"));
+        fields.addView(urlLabel);
 
-        body.addView(ui.label("Liên kết media"));
+        Ui.Field field = ui.field(R.drawable.ic_link, lang.s("urlPlaceholder"), true);
+        LinearLayout inputGroup = field.row;
+        inputGroup.setMinimumHeight(ui.dp(56));
+        inputGroup.setBackground(ui.rounded(t.field, t.fieldBorder, 1, 10));
+        urlEdit = field.edit;
+        urlEdit.setTextSize(16 * ui.scale());
+        urlEdit.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_VARIATION_URI);
+        urlEdit.setImeOptions(EditorInfo.IME_ACTION_GO);
+        urlEdit.setSingleLine(true);
 
-        urlField = ui.field(R.drawable.ic_link, "https://example.com/video.mp4", true);
-        LinearLayout.LayoutParams fieldParams = ui.match();
-        fieldParams.topMargin = ui.dp(8);
-        body.addView(urlField.row, fieldParams);
-
-        pasteAction = ui.inlineButton(R.drawable.ic_clipboard, "Dán");
-        pasteAction.setOnClickListener(new View.OnClickListener() {
+        pasteButton = ui.inlineButton(R.drawable.ic_clipboard, lang.s("paste"));
+        pasteButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 host.pasteClipboard();
             }
         });
-        urlField.row.addView(pasteAction, ui.wrap());
+        LinearLayout.LayoutParams pasteParams = ui.wrap();
+        pasteParams.rightMargin = ui.dp(2);
+        inputGroup.addView(pasteButton, pasteParams);
+        LinearLayout.LayoutParams inputParams = ui.match();
+        inputParams.topMargin = ui.dp(8);
+        fields.addView(inputGroup, inputParams);
 
-        urlError = ui.text("", 12, 400, t.accentText);
-        urlError.setVisibility(View.GONE);
+        errorView = ui.text("", 12, 400, t.accentText);
+        errorView.setVisibility(View.GONE);
         LinearLayout.LayoutParams errorParams = ui.match();
         errorParams.topMargin = ui.dp(6);
-        body.addView(urlError, errorParams);
+        fields.addView(errorView, errorParams);
 
-        TextView formatLabel = ui.label("Định dạng");
-        LinearLayout.LayoutParams formatLabelParams = ui.match();
-        formatLabelParams.topMargin = ui.dp(19);
-        body.addView(formatLabel, formatLabelParams);
+        startButton = ui.startButton(lang.s("startBtn"), R.drawable.ic_arrow);
+        startButton.view.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                host.fetchInfo();
+            }
+        });
+        LinearLayout.LayoutParams startParams = ui.match();
+        startParams.topMargin = ui.dp(19);
+        fields.addView(startButton.view, startParams);
 
-        formatField = ui.field(R.drawable.ic_hash, "best", true);
+        TextView terms = termsLine();
+        LinearLayout.LayoutParams termsParams = ui.match();
+        termsParams.topMargin = ui.dp(10);
+        fields.addView(terms, termsParams);
+
+        /* ------------------------------------------------------ meta card */
+        metaHost = ui.column();
+        metaHost.setVisibility(View.GONE);
+        LinearLayout metaCard = ui.column();
+        metaCard.setBackground(ui.rounded(t.field, t.line, 1, Ui.R_CONTROL));
+        metaCard.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
+
+        metaThumb = new ImageView(ui.context);
+        metaThumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        metaThumb.setBackground(ui.rounded(t.logInset, 0, 0, Ui.R_SMALL));
+        metaThumb.setClipToOutline(true);
+        metaCard.addView(metaThumb, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(158)));
+
+        metaTitle = ui.text("", 14, 600, t.ink);
+        metaTitle.setMaxLines(2);
+        metaTitle.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams metaTitleParams = ui.match();
+        metaTitleParams.topMargin = ui.dp(10);
+        metaCard.addView(metaTitle, metaTitleParams);
+
+        metaLine = ui.subtle("", 12);
+        metaLine.setMaxLines(2);
+        LinearLayout.LayoutParams metaLineParams = ui.match();
+        metaLineParams.topMargin = ui.dp(2);
+        metaCard.addView(metaLine, metaLineParams);
+
+        metaExtra = ui.monoText("", 11, 400, t.muted);
+        LinearLayout.LayoutParams metaExtraParams = ui.match();
+        metaExtraParams.topMargin = ui.dp(2);
+        metaCard.addView(metaExtra, metaExtraParams);
+
+        metaHost.addView(metaCard, ui.match());
+        LinearLayout.LayoutParams metaParams = ui.match();
+        metaParams.topMargin = ui.dp(19);
+        fields.addView(metaHost, metaParams);
+
+        /* --------------------------------------------------- format block */
+        formatBlock = ui.column();
+        formatBlock.setVisibility(View.GONE);
         LinearLayout.LayoutParams formatParams = ui.match();
-        formatParams.topMargin = ui.dp(8);
-        body.addView(formatField.row, formatParams);
+        formatParams.topMargin = ui.dp(19);
+        fields.addView(formatBlock, formatParams);
 
-        body.addView(buildHint());
+        TextView formatText = ui.subtle(lang.s("fmtBlockText"), 12);
+        LinearLayout.LayoutParams formatTextParams = ui.match();
+        formatTextParams.bottomMargin = ui.dp(10);
+        formatBlock.addView(formatText, formatTextParams);
 
-        chipsBlock = buildChips();
-        chipsBlock.setVisibility(View.GONE);
-        LinearLayout.LayoutParams chipsParams = ui.match();
-        chipsParams.topMargin = ui.dp(12);
-        body.addView(chipsBlock, chipsParams);
+        LinearLayout formatCard = ui.column();
+        formatCard.setBackground(ui.rounded(t.surface, t.line, 1, Ui.R_SMALL));
+        formatBlock.addView(formatCard, ui.match());
 
-        settings.addView(ui.divider());
-        LinearLayout actions = ui.column();
-        actions.setPadding(ui.dp(16), ui.dp(17), ui.dp(16), ui.dp(17));
-        settings.addView(actions, ui.match());
+        tabList = ui.row();
+        tabList.setGravity(Gravity.CENTER_VERTICAL);
+        formatCard.addView(tabList, ui.match());
+        addTab(0, R.drawable.ic_audio, "Audio", "audio");
+        addTab(1, R.drawable.ic_video, "Video", "video");
+        addTab(2, R.drawable.ic_plus, "Other", "other");
+        formatCard.addView(ui.divider());
 
-        LinearLayout secondaryRow = ui.row();
-        actions.addView(secondaryRow, ui.match());
+        tableHost = ui.column();
+        formatCard.addView(tableHost, ui.match());
 
-        formatToggle = ui.secondaryButton("Định dạng", R.drawable.ic_list);
-        formatToggle.view.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                boolean show = chipsBlock.getVisibility() != View.VISIBLE;
-                chipsBlock.setVisibility(show ? View.VISIBLE : View.GONE);
-                formatToggle.setActive(show);
-            }
-        });
-        LinearLayout.LayoutParams toggleParams =
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        secondaryRow.addView(formatToggle.view, toggleParams);
+        /* ------------------------------------------------------ progress */
+        progressWrap = ui.column();
+        progressWrap.setVisibility(View.GONE);
+        LinearLayout.LayoutParams progressParams = ui.match();
+        progressParams.topMargin = ui.dp(19);
+        fields.addView(progressWrap, progressParams);
 
-        listAction = ui.secondaryButton("Xem định dạng", R.drawable.ic_list);
-        LinearLayout.LayoutParams listParams =
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        listParams.leftMargin = ui.dp(8);
-        listAction.view.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                hideError();
-                host.listFormats();
-            }
-        });
-        secondaryRow.addView(listAction.view, listParams);
+        progressBar = new ProgressBar(ui.context, null,
+                android.R.attr.progressBarStyleHorizontal);
+        progressBar.setMax(100);
+        progressBar.setProgressTintList(ColorStateList.valueOf(t.accent));
+        progressBar.setProgressBackgroundTintList(ColorStateList.valueOf(t.accentSoft));
+        progressBar.setMinimumHeight(ui.dp(6));
+        LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(6));
+        progressWrap.addView(progressBar, barParams);
 
-        downloadAction = ui.primaryButton("Tải xuống", R.drawable.ic_download);
-        downloadAction.view.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                submit();
-            }
-        });
-        LinearLayout.LayoutParams downloadParams =
-                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT);
-        downloadParams.topMargin = ui.dp(8);
-        actions.addView(downloadAction.view, downloadParams);
+        progressText = ui.subtle("", 12);
+        LinearLayout.LayoutParams progressTextParams = ui.match();
+        progressTextParams.topMargin = ui.dp(6);
+        progressWrap.addView(progressText, progressTextParams);
 
-        page.addView(buildNotes(), panelGap());
+        stack.addView(setup, ui.match());
 
-        page.addView(ui.footer());
+        /* --------------------------------------------------------- notes */
+        stack.addView(notesPanel(), ui.match());
+        stack.addView(howSection(), ui.match());
+        stack.addView(advantagesSection(), ui.match());
+        stack.addView(faqSection(), ui.match());
+        page.addView(Components.footer(host));
 
         root = ui.scrollPage();
         root.addView(page, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextWatcher watcher = new TextWatcher() {
+        urlEdit.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
             }
@@ -171,31 +248,29 @@ public final class DownloadScreen {
 
             @Override
             public void afterTextChanged(Editable editable) {
-                host.setUrl(urlField.edit.getText().toString());
-                hideError();
-            }
-        };
-        urlField.edit.addTextChangedListener(watcher);
-
-        formatField.edit.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-            }
-
-            @Override
-            public void afterTextChanged(Editable editable) {
-                host.setFormat(formatField.edit.getText().toString());
-                syncChips();
+                if (syncingText) {
+                    return;
+                }
+                host.setUrl(editable.toString());
+                if (host.urlError() != null) {
+                    host.clearUrlError();
+                    showError();
+                }
             }
         });
-
-        urlField.edit.setText(host.url());
-        formatField.edit.setText(host.format());
-        syncChips();
+        urlEdit.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+            @Override
+            public boolean onEditorAction(TextView view, int actionId, android.view.KeyEvent event) {
+                if (actionId == EditorInfo.IME_ACTION_GO
+                        || actionId == EditorInfo.IME_ACTION_NEXT
+                        || actionId == EditorInfo.IME_ACTION_DONE) {
+                    host.fetchInfo();
+                    return true;
+                }
+                return false;
+            }
+        });
+        setUrl(host.url());
         refresh();
     }
 
@@ -207,195 +282,493 @@ public final class DownloadScreen {
         root.scrollTo(0, 0);
     }
 
-    private LinearLayout.LayoutParams panelGap() {
-        LinearLayout.LayoutParams params = ui.match();
-        params.topMargin = ui.dp(14);
+    public void setUrl(String value) {
+        String text = value == null ? "" : value;
+        if (text.equals(urlEdit.getText().toString())) {
+            return;
+        }
+        syncingText = true;
+        urlEdit.setText(text);
+        urlEdit.setSelection(text.length());
+        syncingText = false;
+    }
+
+    public void refresh() {
+        setUrl(host.url());
+
+        String error = host.urlError();
+        if (error == null || error.length() == 0) {
+            errorView.setVisibility(View.GONE);
+        } else {
+            errorView.setText(error);
+            errorView.setVisibility(View.VISIBLE);
+        }
+
+        if (host.busyInfo()) {
+            startButton.setBusy(true, lang.s("converting"));
+        } else {
+            startButton.setBusy(false);
+            startButton.view.setEnabled(!host.busy());
+            startButton.view.setAlpha(host.busy() ? 0.75f : 1f);
+        }
+        pasteButton.setEnabled(!host.busy());
+        pasteButton.setAlpha(host.busy() ? 0.55f : 1f);
+
+        MediaInfo info = host.info();
+        if (info == null) {
+            metaHost.setVisibility(View.GONE);
+            formatBlock.setVisibility(View.GONE);
+        } else {
+            if (info != shownInfo) {
+                shownInfo = info;
+                fillMeta(info);
+            }
+            metaHost.setVisibility(View.VISIBLE);
+            formatBlock.setVisibility(View.VISIBLE);
+            String tab = host.fmtTab();
+            if (!tab.equals(shownTab)) {
+                shownTab = tab;
+            }
+            styleTabs(tab);
+            rebuildTable(info, tab);
+        }
+
+        boolean showProgress = host.busy() || host.justDone();
+        progressWrap.setVisibility(showProgress ? View.VISIBLE : View.GONE);
+        if (showProgress) {
+            if (host.justDone()) {
+                progressBar.setIndeterminate(false);
+                progressBar.setProgress(100);
+                progressBar.setProgressTintList(ColorStateList.valueOf(t.successText));
+                progressText.setTextColor(t.successText);
+                progressText.setText(lang.s("downloadDone"));
+            } else {
+                progressBar.setIndeterminate(true);
+                progressBar.setProgressTintList(ColorStateList.valueOf(t.accent));
+                progressText.setTextColor(t.muted);
+                progressText.setText(host.progressText());
+            }
+        }
+
+        notesBadge.show(host.statusTone(), host.statusText());
+    }
+
+    private TextView termsLine() {
+        SpannableStringBuilder builder = new SpannableStringBuilder();
+        builder.append(lang.s("termsPre"));
+        String linkText = lang.s("termsLink");
+        int start = builder.length();
+        builder.append(linkText);
+        int end = builder.length();
+        builder.setSpan(new ClickableSpan() {
+            @Override
+            public void onClick(View widget) {
+                host.openLegal("terms");
+            }
+
+            @Override
+            public void updateDrawState(android.text.TextPaint ds) {
+                ds.setColor(t.accentText);
+                ds.setUnderlineText(true);
+            }
+        }, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        builder.setSpan(new ForegroundColorSpan(t.accentText), start, end,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        builder.setSpan(new UnderlineSpan(), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        builder.append(lang.s("termsPost"));
+
+        TextView view = ui.text(builder, 12, 400, t.muted);
+        view.setMovementMethod(LinkMovementMethod.getInstance());
+        view.setHighlightColor(Color.TRANSPARENT);
+        return view;
+    }
+
+    private void addTab(int index, int icon, String label, final String value) {
+        LinearLayout cell = ui.row();
+        cell.setGravity(Gravity.CENTER);
+        cell.setMinimumHeight(ui.dp(52));
+        cell.setPadding(ui.dp(4), 0, ui.dp(4), 0);
+
+        ImageView iconView = ui.icon(icon, 18, t.muted);
+        cell.addView(iconView);
+        TextView text = ui.text(label, 16, 600, t.muted);
+        LinearLayout.LayoutParams textParams = ui.wrap();
+        textParams.leftMargin = ui.dp(6);
+        cell.addView(text, textParams);
+
+        cell.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                host.setFmtTab(value);
+            }
+        });
+        tabList.addView(cell, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        tabCells.add(cell);
+        tabLabels.add(text);
+        tabIcons.add(iconView);
+        if (index > 0) {
+            View gap = new View(ui.context);
+            tabList.addView(gap, new LinearLayout.LayoutParams(ui.dp(2), 1));
+        }
+    }
+
+    private void styleTabs(String tab) {
+        String[] values = {"audio", "video", "other"};
+        for (int i = 0; i < tabCells.size(); i++) {
+            boolean selected = values[i].equals(tab);
+            tabCells.get(i).setBackground(selected
+                    ? ui.rounded(t.pressed, t.line, 1, Ui.R_SMALL)
+                    : ui.rounded(0, 0, 0, Ui.R_SMALL));
+            int color = selected ? t.tabActive : t.muted;
+            tabLabels.get(i).setTextColor(color);
+            tabIcons.get(i).setColorFilter(color);
+        }
+    }
+
+    private void fillMeta(MediaInfo info) {
+        metaTitle.setText(info.titleOr(lang.s("noTitle")));
+        List<String> parts = new ArrayList<String>();
+        if (info.uploader != null) {
+            parts.add(info.uploader);
+        }
+        String duration = info.durationLabel();
+        if (duration.length() > 0) {
+            parts.add(duration);
+        }
+        if (info.extractor != null) {
+            parts.add(info.extractor);
+        }
+        metaLine.setText(join(parts, "  ·  "));
+        String hostName = "";
+        if (info.webpageUrl != null) {
+            try {
+                hostName = Uri.parse(info.webpageUrl).getHost();
+            } catch (Exception ignored) {
+                hostName = info.webpageUrl;
+            }
+        }
+        metaExtra.setText(hostName == null ? "" : hostName);
+
+        if (info.thumbnail != null && !info.thumbnail.equals(loadedThumb)) {
+            loadedThumb = info.thumbnail;
+            metaThumb.setTag(info.thumbnail);
+            metaThumb.setImageDrawable(null);
+            loadThumbnail(info.thumbnail);
+        }
+    }
+
+    private void loadThumbnail(final String url) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                HttpURLConnection connection = null;
+                try {
+                    connection = (HttpURLConnection) new URL(url).openConnection();
+                    connection.setConnectTimeout(8000);
+                    connection.setReadTimeout(12000);
+                    connection.setInstanceFollowRedirects(true);
+                    connection.setRequestProperty("User-Agent", "TubeReap/0.0.1A");
+                    final Bitmap bitmap = BitmapFactory.decodeStream(connection.getInputStream());
+                    if (bitmap == null) {
+                        return;
+                    }
+                    metaThumb.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (url.equals(metaThumb.getTag())) {
+                                metaThumb.setImageBitmap(bitmap);
+                            }
+                        }
+                    });
+                } catch (Exception ignored) {
+                    // The thumbnail is optional decoration.
+                } finally {
+                    if (connection != null) {
+                        connection.disconnect();
+                    }
+                }
+            }
+        }, "tubereap-thumbnail").start();
+    }
+
+    private void rebuildTable(MediaInfo info, String tab) {
+        List<MediaInfo.Row> rows;
+        String empty;
+        if ("audio".equals(tab)) {
+            rows = info.audioRows();
+            empty = lang.s("fmtEmptyAudio");
+        } else if ("other".equals(tab)) {
+            rows = info.otherRows();
+            empty = lang.s("fmtEmptyOther");
+        } else {
+            rows = info.videoRows();
+            empty = lang.s("fmtEmptyVideo");
+        }
+
+        tableHost.removeAllViews();
+        tableHost.addView(headerRow());
+        tableHost.addView(ui.divider());
+
+        if (rows.isEmpty()) {
+            TextView emptyView = ui.text(empty, 13, 400, t.muted);
+            emptyView.setPadding(ui.dp(14), ui.dp(18), ui.dp(14), ui.dp(18));
+            tableHost.addView(emptyView, ui.match());
+            return;
+        }
+        for (MediaInfo.Row row : rows) {
+            tableHost.addView(tableRow(row));
+            tableHost.addView(ui.divider());
+        }
+    }
+
+    private View headerRow() {
+        LinearLayout row = ui.row();
+        row.setPadding(ui.dp(6), 0, ui.dp(6), 0);
+        row.addView(headerCell(lang.s("thFileType"), 44), weight(44));
+        row.addView(headerCell(lang.s("thFormat"), 18), weight(18));
+        row.addView(headerCell(lang.s("thAction"), 38), weight(38));
+        return row;
+    }
+
+    private TextView headerCell(String text, int weight) {
+        TextView view = ui.text(text, 12, 400, t.ink);
+        view.setPadding(ui.dp(8), ui.dp(12), ui.dp(8), ui.dp(12));
+        return view;
+    }
+
+    private View tableRow(MediaInfo.Row row) {
+        LinearLayout line = ui.row();
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        line.setPadding(ui.dp(6), ui.dp(8), ui.dp(6), ui.dp(8));
+
+        TextView type = ui.text(row.label, 14, 400, t.ink);
+        type.setMaxLines(2);
+        type.setEllipsize(TextUtils.TruncateAt.END);
+        type.setPadding(ui.dp(8), 0, ui.dp(8), 0);
+        line.addView(type, weight(44));
+
+        TextView auto = ui.text("Auto", 14, 400, t.ink);
+        auto.setPadding(ui.dp(8), 0, ui.dp(8), 0);
+        line.addView(auto, weight(18));
+
+        final Ui.Action button = ui.downloadButton(lang.s("downloadBtn"),
+                R.drawable.ic_download);
+        button.view.setMinimumHeight(ui.dp(42));
+        button.view.setMinimumWidth(0);
+        button.view.setPadding(ui.dp(6), 0, ui.dp(6), 0);
+        boolean thisBusy = host.busyDownload()
+                && row.spec.equals(host.downloadingFormat());
+        if (thisBusy) {
+            button.setBusy(true, lang.s("downloading"));
+        } else {
+            button.view.setEnabled(!host.busy());
+            button.view.setAlpha(host.busy() ? 0.6f : 1f);
+        }
+        button.view.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                host.download(row.spec);
+            }
+        });
+        LinearLayout actionCell = ui.row();
+        actionCell.setGravity(Gravity.CENTER_VERTICAL);
+        actionCell.setPadding(ui.dp(2), 0, ui.dp(2), 0);
+        actionCell.addView(button.view, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(42)));
+        line.addView(actionCell, weight(38));
+        return line;
+    }
+
+    private LinearLayout.LayoutParams weight(int value) {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, value);
         return params;
     }
 
-    private TextView buildHint() {
-        final Theme t = ui.t;
-        String value = "Dùng best để giữ tệp gốc, hoặc nhập phần mở rộng như mp4.";
-        SpannableString text = new SpannableString(value);
-        int best = value.indexOf("best");
-        int mp4 = value.indexOf("mp4");
-        TypefaceSpan mono = new TypefaceSpan("monospace");
-        if (best >= 0) {
-            text.setSpan(mono, best, best + 4, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            text.setSpan(new ForegroundColorSpan(t.accentText), best, best + 4,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    private View notesPanel() {
+        LinearLayout panel = ui.panel();
+        panel.addView(ui.panelHeading(R.drawable.ic_info,
+                lang.s("notesTitle"), lang.s("notesSub")));
+        panel.addView(ui.divider());
+
+        LinearLayout notes = ui.column();
+        notes.setPadding(ui.dp(16), ui.dp(20), ui.dp(16), ui.dp(20));
+        for (String[] pair : new String[][]{
+                {lang.s("note1Title"), lang.s("note1Text")},
+                {lang.s("note2Title"), lang.s("note2Text")}}) {
+            notes.addView(ui.text(pair[0], 13, 600, t.ink));
+            TextView body = ui.subtle(pair[1], 12);
+            LinearLayout.LayoutParams params = ui.match();
+            params.topMargin = ui.dp(3);
+            notes.addView(body, params);
+            notes.addView(ui.spacer(12));
         }
-        if (mp4 >= 0) {
-            text.setSpan(mono, mp4, mp4 + 3, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            text.setSpan(new ForegroundColorSpan(t.accentText), mp4, mp4 + 3,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        }
-        TextView hint = ui.text(text, 12, 400, t.muted);
-        hint.setLineSpacing(ui.dp(2), 1f);
-        LinearLayout.LayoutParams params = ui.match();
-        params.topMargin = ui.dp(9);
-        hint.setLayoutParams(params);
-        return hint;
-    }
+        panel.addView(notes);
 
-    private LinearLayout buildChips() {
-        final Theme t = ui.t;
-        LinearLayout block = ui.column();
-        block.setPadding(ui.dp(13), ui.dp(13), ui.dp(13), ui.dp(13));
-        block.setBackground(ui.rounded(t.field, t.line, 1, Ui.R_CONTROL));
-
-        TextView hint = ui.subtle("Chọn định dạng khớp với tệp nguồn.", 12);
-        block.addView(hint);
-
-        String[] codes = {"best", "mp4", "webm", "mp3"};
-        String[] labels = {"Tệp gốc (mặc định)", "Video MP4", "Video WebM", "Âm thanh MP3"};
-        LinearLayout row = null;
-        for (int i = 0; i < codes.length; i++) {
-            if (i % 2 == 0) {
-                row = ui.row();
-                LinearLayout.LayoutParams rowParams = ui.match();
-                rowParams.topMargin = ui.dp(9);
-                block.addView(row, rowParams);
-            }
-            final String code = codes[i];
-            LinearLayout chip = ui.chip(code, labels[i], false,
-                    new View.OnClickListener() {
-                        @Override
-                        public void onClick(View view) {
-                            formatField.edit.setText(code);
-                            formatField.edit.setSelection(code.length());
-                            hideError();
-                        }
-                    });
-            LinearLayout.LayoutParams chipParams =
-                    new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            if (i % 2 == 1) {
-                chipParams.leftMargin = ui.dp(8);
-            }
-            row.addView(chip, chipParams);
-            chips.add(chip);
-            chipCodes.add(code);
-        }
-        return block;
-    }
-
-    private void syncChips() {
-        String value = formatField.edit.getText().toString().trim();
-        for (int i = 0; i < chips.size(); i++) {
-            ui.styleChip(chips.get(i), chipCodes.get(i).equals(value));
-        }
-    }
-
-    private LinearLayout buildNotes() {
-        final Theme t = ui.t;
-        LinearLayout notes = ui.panel();
-        notes.addView(ui.panelHeading(R.drawable.ic_info, "Lưu ý khi tải", null));
-        notes.addView(ui.divider());
-
-        LinearLayout body = ui.column();
-        body.setPadding(ui.dp(16), ui.dp(15), ui.dp(16), ui.dp(16));
-        notes.addView(body, ui.match());
-
-        body.addView(ui.text("Liên kết trực tiếp", 13, 600, t.ink));
-        TextView direct = ui.subtle(
-                "Dùng URL trỏ tới tệp video hoặc âm thanh, không phải trang phát.", 12);
-        LinearLayout.LayoutParams directParams = ui.match();
-        directParams.topMargin = ui.dp(4);
-        body.addView(direct, directParams);
-
-        TextView secondTitle = ui.text("Định dạng và vị trí lưu", 13, 600, t.ink);
-        LinearLayout.LayoutParams secondParams = ui.match();
-        secondParams.topMargin = ui.dp(12);
-        body.addView(secondTitle, secondParams);
-        TextView second = ui.subtle(
-                "TubeReap tải tệp trực tiếp bằng nhân Rust, không chuyển mã. "
-                        + "Tệp được lưu vào thư mục đầu ra hiển thị ở trang Nhật ký.", 12);
-        LinearLayout.LayoutParams secondTextParams = ui.match();
-        secondTextParams.topMargin = ui.dp(4);
-        body.addView(second, secondTextParams);
-
-        notes.addView(ui.divider());
-        LinearLayout footer = ui.row();
-        footer.setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12));
-        notes.addView(footer, ui.match());
-
-        badge = ui.badge();
-        footer.addView(badge.view, ui.wrap());
-
-        View flexible = new View(ui.context);
-        footer.addView(flexible,
-                new LinearLayout.LayoutParams(0, 1, 1f));
-
-        LinearLayout link = ui.row();
-        link.setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6));
-        link.addView(ui.text("Xem nhật ký", 12, 600, t.accentText));
-        link.addView(ui.icon(R.drawable.ic_arrow, 14, t.accentText));
-        link.setOnClickListener(new View.OnClickListener() {
+        panel.addView(ui.divider());
+        LinearLayout foot = ui.row();
+        foot.setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12));
+        notesBadge = ui.badge();
+        foot.addView(notesBadge.view, ui.wrap());
+        TextView viewLog = ui.text(lang.s("viewLog"), 12, 600, t.accentText);
+        viewLog.setPadding(ui.dp(8), ui.dp(10), ui.dp(4), ui.dp(10));
+        viewLog.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 host.goTo(Host.LOG);
             }
         });
-        footer.addView(link, ui.wrap());
-        return notes;
+        foot.addView(new View(ui.context),
+                new LinearLayout.LayoutParams(0, 1, 1f));
+        foot.addView(viewLog, ui.wrap());
+        panel.addView(foot);
+        return panel;
     }
 
-    private void submit() {
-        String url = urlField.edit.getText().toString().trim();
-        if (url.length() == 0) {
-            showError("Hãy nhập liên kết media trước khi tải.");
-            urlField.edit.requestFocus();
-            return;
+    private View howSection() {
+        LinearLayout section = ui.column();
+        section.setPadding(0, ui.dp(26), 0, 0);
+        section.addView(Components.sectionTitle(ui, lang.s("howTitle")));
+
+        LinearLayout steps = ui.column();
+        LinearLayout.LayoutParams stepsParams = ui.match();
+        stepsParams.topMargin = ui.dp(14);
+        section.addView(steps, stepsParams);
+        List<String[]> items = lang.pairs("steps");
+        for (int i = 0; i < items.size(); i++) {
+            LinearLayout card = ui.panel();
+            card.setPadding(ui.dp(18), ui.dp(18), ui.dp(18), ui.dp(18));
+            TextView number = ui.text(String.valueOf(i + 1), 14, 700, t.onAccent);
+            number.setGravity(Gravity.CENTER);
+            number.setBackground(ui.rounded(t.accent, 0, 0, 15));
+            card.addView(number, new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30)));
+            TextView title = ui.text(items.get(i)[0], 15, 600, t.ink);
+            LinearLayout.LayoutParams titleParams = ui.match();
+            titleParams.topMargin = ui.dp(10);
+            card.addView(title, titleParams);
+            TextView body = ui.subtle(items.get(i)[1], 13);
+            LinearLayout.LayoutParams bodyParams = ui.match();
+            bodyParams.topMargin = ui.dp(6);
+            card.addView(body, bodyParams);
+            LinearLayout.LayoutParams cardParams = ui.match();
+            if (i > 0) {
+                cardParams.topMargin = ui.dp(12);
+            }
+            steps.addView(card, cardParams);
         }
-        if (!url.startsWith("https://") && !url.startsWith("http://")) {
-            showError("Hãy nhập một URL hợp lệ bắt đầu bằng https:// hoặc http://.");
-            urlField.edit.requestFocus();
-            return;
+        return section;
+    }
+
+    private View advantagesSection() {
+        LinearLayout section = ui.column();
+        section.setPadding(0, ui.dp(26), 0, 0);
+        section.addView(Components.sectionTitle(ui, lang.s("advTitle")));
+
+        LinearLayout grid = ui.column();
+        LinearLayout.LayoutParams gridParams = ui.match();
+        gridParams.topMargin = ui.dp(14);
+        section.addView(grid, gridParams);
+        int[] icons = {R.drawable.ic_check, R.drawable.ic_bolt, R.drawable.ic_user,
+                R.drawable.ic_layers, R.drawable.ic_download, R.drawable.ic_monitor};
+        List<String[]> items = lang.pairs("adv");
+        for (int i = 0; i < items.size(); i++) {
+            LinearLayout card = ui.panel();
+            card.setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(16));
+            card.addView(ui.tile(40, icons[i % icons.length],
+                    t.accentSoft, t.accentText, Ui.R_CONTROL));
+            TextView title = ui.text(items.get(i)[0], 14, 600, t.ink);
+            LinearLayout.LayoutParams titleParams = ui.match();
+            titleParams.topMargin = ui.dp(10);
+            card.addView(title, titleParams);
+            TextView body = ui.subtle(items.get(i)[1], 12);
+            LinearLayout.LayoutParams bodyParams = ui.match();
+            bodyParams.topMargin = ui.dp(5);
+            card.addView(body, bodyParams);
+            LinearLayout.LayoutParams cardParams = ui.match();
+            if (i > 0) {
+                cardParams.topMargin = ui.dp(12);
+            }
+            grid.addView(card, cardParams);
         }
-        hideError();
-        host.download();
+        return section;
     }
 
-    private void showError(String message) {
-        urlError.setText(message);
-        urlError.setVisibility(View.VISIBLE);
-        urlField.setInvalid(true);
+    private View faqSection() {
+        LinearLayout section = ui.column();
+        section.setPadding(0, ui.dp(26), 0, 0);
+        section.addView(Components.sectionTitle(ui, lang.s("faqTitle")));
+
+        LinearLayout list = ui.column();
+        list.setBackground(ui.rounded(t.surface, t.line, 1, Ui.R_PANEL));
+        LinearLayout.LayoutParams listParams = ui.match();
+        listParams.topMargin = ui.dp(14);
+        section.addView(list, listParams);
+
+        List<String[]> items = lang.pairs("faqs");
+        for (int i = 0; i < items.size(); i++) {
+            final int index = i;
+            final TextView answer = ui.subtle(items.get(i)[1], 13);
+            answer.setPadding(ui.dp(18), 0, ui.dp(18), ui.dp(16));
+            answer.setVisibility(View.GONE);
+
+            LinearLayout question = ui.row();
+            question.setGravity(Gravity.CENTER_VERTICAL);
+            question.setPadding(ui.dp(18), ui.dp(16), ui.dp(18), ui.dp(16));
+            question.setBackground(ui.ripple(ui.rounded(0, 0, 0, 0),
+                    t.pressed, 0));
+            TextView text = ui.text(items.get(i)[0], 15, 600, t.ink);
+            question.addView(text, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            final ImageView chevron = ui.icon(R.drawable.ic_chevron, 18, t.muted);
+            question.addView(chevron);
+            question.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    toggleFaq(index);
+                }
+            });
+
+            list.addView(question);
+            list.addView(answer);
+            if (i < items.size() - 1) {
+                list.addView(ui.divider());
+            }
+            faqAnswers.add(answer);
+            faqChevrons.add(chevron);
+        }
+        return section;
     }
 
-    private void hideError() {
-        if (urlError.getVisibility() == View.VISIBLE) {
-            urlError.setVisibility(View.GONE);
-            urlField.setInvalid(false);
+    private void toggleFaq(int index) {
+        boolean open = openFaq == index;
+        openFaq = open ? -1 : index;
+        for (int i = 0; i < faqAnswers.size(); i++) {
+            boolean visible = i == openFaq;
+            faqAnswers.get(i).setVisibility(visible ? View.VISIBLE : View.GONE);
+            faqChevrons.get(i).animate().rotation(visible ? 180f : 0f)
+                    .setDuration(180).start();
         }
     }
 
-    public void setBusy(boolean busy, boolean downloading) {
-        pasteAction.setEnabled(!busy);
-        pasteAction.setAlpha(busy ? 0.75f : 1f);
-        formatToggle.setEnabled(!busy);
-        listAction.setEnabled(!busy);
-        urlField.setEnabled(!busy);
-        formatField.setEnabled(!busy);
-        if (downloading) {
-            downloadAction.setBusy(busy);
+    private void showError() {
+        String error = host.urlError();
+        if (error == null || error.length() == 0) {
+            errorView.setVisibility(View.GONE);
         } else {
-            downloadAction.setEnabled(!busy);
+            errorView.setText(error);
+            errorView.setVisibility(View.VISIBLE);
         }
     }
 
-    public void setUrl(String value) {
-        if (!urlField.edit.getText().toString().equals(value)) {
-            urlField.edit.setText(value);
-            urlField.edit.setSelection(urlField.edit.getText().length());
+    private static String join(List<String> values, String separator) {
+        StringBuilder builder = new StringBuilder();
+        for (String value : values) {
+            if (builder.length() > 0) {
+                builder.append(separator);
+            }
+            builder.append(value);
         }
-    }
-
-    public void focusUrl() {
-        urlField.edit.requestFocus();
-        urlField.edit.setSelection(urlField.edit.getText().length());
-    }
-
-    public void refresh() {
-        badge.show(host.statusTone(), host.statusText());
+        return builder.toString();
     }
 }

@@ -407,11 +407,15 @@ public final class Ui {
         }
 
         public void setBusy(boolean value) {
+            setBusy(value, "…");
+        }
+
+        public void setBusy(boolean value, String busyLabel) {
             busy = value;
             view.setEnabled(!value);
             view.setAlpha(value ? 0.75f : 1f);
             if (value) {
-                label.setText("Đang tải…");
+                label.setText(busyLabel == null ? "…" : busyLabel);
                 if (icon != null) {
                     icon.setVisibility(View.GONE);
                 }
@@ -441,24 +445,44 @@ public final class Ui {
     }
 
     public Action primaryButton(String text, int iconRes) {
-        return action(text, iconRes, true);
+        return action(text, iconRes, true, t.accent, t.accentHover, t.onAccent,
+                0, 44, R_CONTROL);
     }
 
     public Action secondaryButton(String text, int iconRes) {
-        return action(text, iconRes, false);
+        return action(text, iconRes, false, t.surface, t.pressed, t.ink,
+                t.fieldBorder, 44, R_CONTROL);
+    }
+
+    /** Y2Mate-style green download button. */
+    public Action downloadButton(String text, int iconRes) {
+        return action(text, iconRes, false, t.green, t.greenHover, t.onGreen,
+                0, 54, R_CONTROL);
+    }
+
+    /** Large green Start button used by the download form. */
+    public Action startButton(String text, int iconRes) {
+        return action(text, iconRes, false, t.green, t.greenHover, t.onGreen,
+                0, 52, 10);
     }
 
     private Action action(String text, int iconRes, final boolean primary) {
+        return action(text, iconRes, primary, primary ? t.accent : t.surface,
+                primary ? t.accentHover : t.pressed,
+                primary ? t.onAccent : t.ink,
+                primary ? 0 : t.fieldBorder, 44, R_CONTROL);
+    }
+
+    private Action action(String text, int iconRes, final boolean primary,
+                          int fill, int rippleColor, int content,
+                          int border, int minHeightDp, float radiusDp) {
         final LinearLayout button = row();
         button.setGravity(Gravity.CENTER);
-        button.setMinimumHeight(dp(44));
+        button.setMinimumHeight(dp(minHeightDp));
         button.setMinimumWidth(dp(primary ? 148 : 0));
         button.setPadding(dp(10), 0, dp(10), 0);
-        int fill = primary ? t.accent : t.surface;
-        int border = primary ? 0 : t.fieldBorder;
-        int content = primary ? t.onAccent : t.ink;
-        button.setBackground(ripple(rounded(fill, border, 1, R_CONTROL),
-                primary ? t.accentHover : t.pressed, R_CONTROL));
+        button.setBackground(ripple(rounded(fill, border, border == 0 ? 0 : 1, radiusDp),
+                rippleColor, radiusDp));
 
         LinearLayout contentRow = row();
         contentRow.setGravity(Gravity.CENTER);

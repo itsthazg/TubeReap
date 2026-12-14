@@ -1,5 +1,6 @@
 build/
+build-native/
+build-webapk/
 android.jar
 *.apk.tmp
 *.idsig
-build-webapk/

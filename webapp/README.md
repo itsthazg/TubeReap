@@ -103,12 +103,15 @@ setsid nohup ./deploy/serveo-tunnels.sh >/dev/null 2>&1 &
 Web server đọc APK từ `../android/TubeReap-0.0.1A.apk` (hoặc biến
 `APK_PATH`) và phục vụ tại `/apk`, nên bản chạy ở `localhost:8080` cũng tải
 được APK mà không cần tunnel phụ. Nút **Tải APK** nằm ở trang Tổng quan,
-Cài đặt và chân trang và dùng `/apk?v=3` để tránh cache bản APK cũ.
+Cài đặt và chân trang và dùng `/apk?v=4` để tránh cache bản APK cũ.
 
-APK hiện tại là bản WebView của chính web app, build bằng
-`bash android/build-apk.sh`; ứng dụng mở `localhost:8080` khi server Termux
-đang chạy, nếu không thì dùng URL Serveo công khai. Đây là client của server
-TubeReap, không phải bản tải offline độc lập.
+APK hiện tại là ứng dụng Android native thật (giao diện Java, không
+WebView) phản ánh đúng web app này, build bằng
+`bash android/build-apk.sh`. Nó gọi API JSON của server TubeReap
+(`127.0.0.1:8080` khi server Termux đang chạy trên điện thoại, nếu không
+thì URL Serveo công khai) rồi đưa file vào thư mục Tải xuống qua
+DownloadManager. Đây là client native của server, không phải bản tải
+offline độc lập; `localhost:8080` vẫn là giao diện web đầy đủ.
 
 Script khởi động web server ở `localhost:8080` và HTTP server tĩnh ở
 `localhost:8081` nếu chúng chưa chạy, giữ wake-lock trên Termux, rồi mở hai

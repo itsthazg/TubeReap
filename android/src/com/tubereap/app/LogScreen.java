@@ -1,7 +1,6 @@
 package com.tubereap.app;
 
-import android.content.Intent;
-import android.net.Uri;
+import android.os.Environment;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
@@ -10,19 +9,20 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import java.io.File;
 import java.util.List;
 
-/** "Nhật ký" screen (DESIGN.md section 5.3). */
+/** Session log screen with the current output folder. */
 public final class LogScreen {
     private final Host host;
     private final Ui ui;
+    private final Lang lang;
     private final ScrollView root;
     private final LinearLayout body;
     private final LinearLayout logList;
     private final ScrollView logScroll;
     private final Ui.Badge badge;
     private final View chevron;
-    private final TextView clearLabel;
     private final LinearLayout clearButton;
     private final TextView feedback;
     private final LinearLayout originalLink;
@@ -33,24 +33,14 @@ public final class LogScreen {
     public LogScreen(Host host) {
         this.host = host;
         this.ui = host.ui();
+        this.lang = host.lang();
         final Theme t = ui.t;
 
         LinearLayout page = ui.page();
-
-        LinearLayout intro = ui.column();
-        intro.setPadding(0, ui.dp(26), 0, 0);
-        intro.addView(ui.title("Nhật ký", 32, t.ink), ui.match());
-        TextView description =
-                ui.subtle("Xem kết quả và thông báo từ các lượt tải trong phiên.", 13);
-        LinearLayout.LayoutParams descriptionParams = ui.match();
-        descriptionParams.topMargin = ui.dp(6);
-        intro.addView(description, descriptionParams);
-        page.addView(intro, ui.match());
+        page.addView(Components.intro(ui, lang.s("logTitle"), lang.s("logDesc"), null));
 
         LinearLayout panel = ui.panel();
-        LinearLayout.LayoutParams panelParams = ui.match();
-        panelParams.topMargin = ui.dp(14);
-        page.addView(panel, panelParams);
+        page.addView(panel, ui.match());
 
         LinearLayout heading = ui.row();
         heading.setPadding(ui.dp(16), ui.dp(14), ui.dp(10), ui.dp(14));
@@ -63,8 +53,8 @@ public final class LogScreen {
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         headingTextParams.leftMargin = ui.dp(12);
         heading.addView(headingText, headingTextParams);
-        headingText.addView(ui.panelTitle("Nhật ký hoạt động"));
-        TextView subtitle = ui.subtle("Trạng thái và kết quả tải.", 12);
+        headingText.addView(ui.panelTitle(lang.s("logPanelTitle")));
+        TextView subtitle = ui.subtle(lang.s("logPanelSub"), 12);
         LinearLayout.LayoutParams subtitleParams = ui.wrap();
         subtitleParams.topMargin = ui.dp(3);
         headingText.addView(subtitle, subtitleParams);
@@ -81,8 +71,8 @@ public final class LogScreen {
         chevron = ui.icon(R.drawable.ic_chevron, 18, t.muted);
         chevronButton.addView(chevron);
         LinearLayout.LayoutParams chevronParams = new LinearLayout.LayoutParams(
-                ui.dp(44), ui.dp(44));
-        chevronParams.leftMargin = ui.dp(4);
+                ui.dp(40), ui.dp(40));
+        chevronParams.leftMargin = ui.dp(2);
         heading.addView(chevronButton, chevronParams);
         chevronButton.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -100,7 +90,7 @@ public final class LogScreen {
         toolbar.setPadding(ui.dp(16), ui.dp(14), ui.dp(12), ui.dp(8));
         body.addView(toolbar, ui.match());
 
-        TextView session = ui.monoText("PHIÊN HIỆN TẠI", 10, 500, t.muted);
+        TextView session = ui.monoText(lang.s("logSession").toUpperCase(), 10, 500, t.muted);
         session.setLetterSpacing(0.09f);
         toolbar.addView(session,
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -113,10 +103,11 @@ public final class LogScreen {
             @Override
             public void onClick(View view) {
                 host.log().clear();
+                host.note(LogStore.INFO, lang.s("logCleared"));
             }
         });
         clearButton.addView(ui.icon(R.drawable.ic_trash, 13, t.muted));
-        clearLabel = ui.text("Xóa nhật ký", 11, 600, t.muted);
+        TextView clearLabel = ui.text(lang.s("logClear"), 11, 600, t.muted);
         LinearLayout.LayoutParams clearLabelParams = ui.wrap();
         clearLabelParams.leftMargin = ui.dp(4);
         clearButton.addView(clearLabel, clearLabelParams);
@@ -125,9 +116,8 @@ public final class LogScreen {
         logScroll = ui.scrollPage();
         logScroll.setBackground(ui.rounded(t.logInset, t.line, 1, Ui.R_CONTROL));
         logScroll.setVerticalScrollBarEnabled(true);
-        int height = ui.dp(240);
         LinearLayout.LayoutParams logParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, height);
+                ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(240));
         logParams.leftMargin = ui.dp(16);
         logParams.rightMargin = ui.dp(16);
         body.addView(logScroll, logParams);
@@ -141,7 +131,7 @@ public final class LogScreen {
         originalLink = ui.row();
         originalLink.setPadding(ui.dp(16), ui.dp(2), ui.dp(16), ui.dp(4));
         originalLink.setVisibility(View.GONE);
-        TextView open = ui.text("Mở liên kết gốc", 12, 600, t.accentText);
+        TextView open = ui.text(lang.s("openOriginal"), 12, 600, t.accentText);
         open.setPaintFlags(open.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
         originalLink.addView(open);
         originalLink.addView(ui.icon(R.drawable.ic_external, 13, t.accentText));
@@ -149,14 +139,8 @@ public final class LogScreen {
             @Override
             public void onClick(View view) {
                 String url = host.log().lastUrl();
-                if (url == null) {
-                    return;
-                }
-                try {
-                    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-                    host.ui().context.startActivity(intent);
-                } catch (Exception ignored) {
-                    // No browser installed; nothing else to do.
+                if (url != null) {
+                    host.openOriginal(url);
                 }
             }
         });
@@ -178,17 +162,18 @@ public final class LogScreen {
         pathFooter.addView(pathText, pathTextParams);
 
         LinearLayout pathTitle = ui.row();
-        pathTitle.addView(ui.text("Thư mục đầu ra", 12, 600, t.ink));
-        TextView androidTag = ui.text(" · Android", 12, 400, t.muted);
-        pathTitle.addView(androidTag);
+        pathTitle.addView(ui.text(lang.s("outTitle"), 12, 600, t.ink));
+        TextView tag = ui.text(" · " + lang.s("outBrowserNative"), 12, 400, t.muted);
+        pathTitle.addView(tag);
         pathText.addView(pathTitle);
 
-        TextView path = ui.monoText(host.outputPath(), 11, 400, t.muted);
-        path.setMaxLines(2);
-        path.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        String path = downloadsPath();
+        TextView pathView = ui.monoText(path, 11, 400, t.muted);
+        pathView.setMaxLines(2);
+        pathView.setEllipsize(TextUtils.TruncateAt.MIDDLE);
         LinearLayout.LayoutParams pathParams = ui.match();
         pathParams.topMargin = ui.dp(3);
-        pathText.addView(path, pathParams);
+        pathText.addView(pathView, pathParams);
 
         feedback = ui.text("", 11, 400, t.successText);
         feedback.setVisibility(View.GONE);
@@ -205,9 +190,8 @@ public final class LogScreen {
         copyButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                final boolean ok = host.copyPathToClipboard();
-                feedback.setText(ok ? "Đã sao chép đường dẫn."
-                        : "Không thể sao chép tự động.");
+                boolean ok = host.copyOutputPath();
+                feedback.setText(ok ? lang.s("copiedOk") : lang.s("copiedFail"));
                 feedback.setTextColor(ok ? t.successText : t.warningText);
                 feedback.setVisibility(View.VISIBLE);
                 copyIcon.setImageResource(ok ? R.drawable.ic_check : R.drawable.ic_copy);
@@ -222,11 +206,11 @@ public final class LogScreen {
             }
         });
         LinearLayout.LayoutParams copyParams = new LinearLayout.LayoutParams(
-                ui.dp(32), ui.dp(32));
+                ui.dp(34), ui.dp(34));
         copyParams.leftMargin = ui.dp(8);
         pathFooter.addView(copyButton, copyParams);
 
-        page.addView(ui.footer());
+        page.addView(Components.footer(host));
 
         root = ui.scrollPage();
         root.addView(page, new ScrollView.LayoutParams(
@@ -243,6 +227,12 @@ public final class LogScreen {
 
     public void scrollToTop() {
         root.scrollTo(0, 0);
+    }
+
+    private static String downloadsPath() {
+        File dir = Environment.getExternalStoragePublicDirectory(
+                Environment.DIRECTORY_DOWNLOADS);
+        return dir == null ? "" : dir.getAbsolutePath();
     }
 
     private void setExpanded(boolean value) {
@@ -267,8 +257,7 @@ public final class LogScreen {
         logList.removeAllViews();
 
         if (empty) {
-            TextView emptyText = ui.text("Chưa có mục nào trong nhật ký.",
-                    12, 400, ui.t.muted);
+            TextView emptyText = ui.text(lang.s("logEmpty"), 12, 400, ui.t.muted);
             emptyText.setPadding(0, ui.dp(4), 0, 0);
             logList.addView(emptyText, ui.match());
         } else {

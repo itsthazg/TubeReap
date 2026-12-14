@@ -1,5 +1,7 @@
 package com.tubereap.app;
 
+import android.widget.TextView;
+
 /** Contract between MainActivity and the individual screens. */
 public interface Host {
     int OVERVIEW = 0;
@@ -13,9 +15,9 @@ public interface Host {
 
     Prefs prefs();
 
-    LogStore log();
+    Lang lang();
 
-    String outputPath();
+    LogStore log();
 
     String url();
 
@@ -25,22 +27,69 @@ public interface Host {
 
     void setFormat(String value);
 
+    MediaInfo info();
+
+    String fmtTab();
+
+    void setFmtTab(String tab);
+
+    String urlError();
+
+    void clearUrlError();
+
     boolean busy();
+
+    boolean busyInfo();
+
+    boolean busyDownload();
+
+    String downloadingFormat();
+
+    boolean justDone();
+
+    String progressText();
 
     String statusText();
 
     int statusTone();
 
+    int sentCount();
+
+    int errorCount();
+
+    String serverVersion();
+
+    String serverBase();
+
+    boolean serverOnline();
+
+    /** Footers register their version label so health polls can update it. */
+    void registerServerText(TextView view);
+
+    boolean cookieConsent();
+
+    void acceptCookies();
+
     void pasteClipboard();
 
-    void listFormats();
+    void fetchInfo();
 
-    void download();
+    void download(String spec);
 
     void goTo(int screen);
 
-    boolean copyPathToClipboard();
+    void downloadApk();
 
-    /** Persisted settings changed; the shell rebuilds itself. */
+    void openLegal(String kind);
+
+    void openOriginal(String url);
+
+    boolean copyOutputPath();
+
     void settingsChanged();
+
+    void chooseDefaultFormat();
+
+    /** Appends a line to the session log on the UI thread. */
+    void note(int kind, String text);
 }
