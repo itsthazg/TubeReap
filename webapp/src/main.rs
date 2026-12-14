@@ -14,9 +14,8 @@
 
 use axum::{
     body::{Body, Bytes},
-    extract::{OriginalUri, Path, Query, Request, State},
+    extract::{OriginalUri, Path, Query, State},
     http::{header, HeaderMap, StatusCode},
-    middleware::{self, Next},
     response::{IntoResponse, Redirect, Response},
     routing::{get, post},
     Json, Router,
@@ -69,7 +68,6 @@ async fn main() {
         // unknown paths fall back to index.html inside the handler.
         .route("/{*path}", get(frontend_asset))
         .fallback(not_found)
-        .layer(middleware::from_fn(local_apk_only))
         .with_state(state);
 
     let port: u16 = std::env::var("PORT")
@@ -231,40 +229,6 @@ async fn health(State(state): State<Arc<AppState>>) -> Json<Health> {
         version: VERSION,
         uptime_secs: state.started.elapsed().as_secs(),
     })
-}
-
-/// Locally, `localhost:8080` is an APK handout: opening the server on the
-/// phone downloads the signed build instead of the web UI. The public
-/// Serveo URL keeps the full app, and API/health checks still work.
-async fn local_apk_only(req: Request, next: Next) -> Response {
-    let local = req
-        .headers()
-        .get(header::HOST)
-        .and_then(|value| value.to_str().ok())
-        .map(is_local_host)
-        .unwrap_or(false);
-
-    let path = req.uri().path();
-    let keep = !local
-        || path == "/apk"
-        || path == "/TubeReap-0.0.1A.apk"
-        || path.starts_with("/api/")
-        || path == "/icon.png"
-        || path == "/icon-tubereap.png"
-        || path == "/favicon.ico";
-
-    if keep {
-        next.run(req).await
-    } else {
-        apk_download().await
-    }
-}
-
-fn is_local_host(host: &str) -> bool {
-    let hostname = host.rsplit_once(':').map_or(host, |(name, _)| name);
-    hostname.eq_ignore_ascii_case("localhost")
-        || hostname == "127.0.0.1"
-        || hostname == "[::1]"
 }
 
 /// Locate the locally built APK. The deploy script runs the server from
@@ -1968,16 +1932,6 @@ mod tests {
         assert!(is_youtube_url("https://music.youtube.com/watch?v=abc"));
         assert!(!is_youtube_url("https://example.com/video.mp4"));
         assert!(!is_youtube_url("not a url"));
-    }
-
-    #[test]
-    fn detects_local_hosts() {
-        assert!(is_local_host("localhost:8080"));
-        assert!(is_local_host("LOCALHOST"));
-        assert!(is_local_host("127.0.0.1:8080"));
-        assert!(is_local_host("[::1]:8080"));
-        assert!(!is_local_host("tubereap.serveousercontent.com"));
-        assert!(!is_local_host("192.168.1.10:8080"));
     }
 
     #[test]

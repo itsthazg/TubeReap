@@ -105,10 +105,6 @@ Web server đọc APK từ `../android/TubeReap-0.0.1A.apk` (hoặc biến
 được APK mà không cần tunnel phụ. Nút **Tải APK** nằm ở trang Tổng quan,
 Cài đặt và chân trang.
 
-Khi mở `localhost:8080` (hoặc `127.0.0.1:8080`) trên chính máy chủ, mọi
-đường dẫn trừ `/apk`, `/api/*` và các icon đều trả thẳng file APK để cài
-nhanh. URL Serveo công khai vẫn hiển thị đầy đủ giao diện tải media.
-
 Script khởi động web server ở `localhost:8080` và HTTP server tĩnh ở
 `localhost:8081` nếu chúng chưa chạy, giữ wake-lock trên Termux, rồi mở hai
 tunnel Serveo. Log nằm trong `~/.tubereap-tunnels/`.
