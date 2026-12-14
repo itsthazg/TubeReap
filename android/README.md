@@ -1,34 +1,22 @@
 # TubeReap for Android
 
-A minimal Android front end that wraps the `tubereap` command-line binary.
+The current APK is a WebView shell around the TubeReap web app. It shows the
+same interface as `localhost:8080` — the Audio/Video/Other format picker,
+MP4/MP3 options, bilingual legal dialogs, cookie banner, light/dark theme and
+the `0.0.1A (ALPHA)` version — and hands downloads to Android's
+DownloadManager.
 
-- Enter or paste a media URL, or share a link to TubeReap from another app.
-- **List formats** runs `tubereap -F URL`.
-- **Download** runs `tubereap -f FORMAT -o ... URL`.
-- Files are saved in the app-specific external directory shown at the top
-  of the log (usually
-  `/sdcard/Android/data/com.tubereap.app/files/`).
-- The screen stays awake while a command is running.
-
-The Rust binary is packaged as the app's native library
-(`lib/arm64-v8a/libtubereap.so`). The installer extracts it into the
-read-only native library directory, which is the only place Android 10+
-still allows apps to `exec()`, so the app can target SDK 37 without
-extracting the binary itself.
-
-## Distribution
-
-- APK: `android/TubeReap-0.0.1A.apk` (~2.2 MB)
-- Also attached to the `v0.0.1A` GitHub release (alpha).
-- Package: `com.tubereap.app`
-- Android 9+ (minSdk 28, targetSdk 37)
-- ABI: arm64-v8a only
-- Signed with `android/tubereap-release.keystore` (self-signed project
-  key, alias `tubereap`, password `tubereap`). Certificate SHA-256:
-  `ac6148ce4f492da1d6d60e28230ffc0e2377ab60d95c70b4721d995b467ea246`.
-
-The keystore is committed so future releases can update the installed app
-in place. This is a self-signed sideload key, not a Play Store key.
+- On the phone running the Termux server it loads `http://127.0.0.1:8080/`.
+- On another device, or when the local server is not running, it falls back
+  to <https://tubereap.serveousercontent.com/>.
+- The app needs the TubeReap server (and, for the public URL, the Serveo
+  tunnel) to be running. It is a client for the Rust download engine, not an
+  offline standalone downloader.
+- Files are saved in the public **Downloads** folder. Android shows the
+  DownloadManager notification with progress and completion.
+- Android 9+ (minSdk 28, targetSdk 37) using the system WebView.
+- Package: `com.tubereap.app`, versionCode 3, versionName `0.0.1A (ALPHA)`.
+- ABI: none; the APK contains only Java/DEX and resources.
 
 ## Build
 
@@ -38,20 +26,41 @@ From the repository root:
 bash android/build-apk.sh
 ```
 
-The script uses only Termux packages (`aapt2`, `d8`, `apksigner`, `zip`,
-`openjdk`, `rust`). It downloads the Android 37 platform jar from the
-`Sable/android-platforms` mirror on first use and stores it as
-`android/android.jar` (not committed). The launcher icon and brand images
-are committed as PNGs in `android/res/`.
+The script uses only Termux packages (`openjdk`, `aapt2`, `d8`, `apksigner`,
+`zip`, `curl`). It downloads the Android 37 platform jar on first use into
+`android/android.jar` (ignored by git).
 
-Output: `android/TubeReap-0.0.1A.apk`.
+Output: `android/TubeReap-0.0.1A.apk` (about 72 KB). The APK is gitignored
+and is served by the web app at `/apk`. The buttons in the web UI use
+`/apk?v=3` so browsers do not reuse a cached older APK.
+
+The project release key is `android/tubereap-release.keystore` (self-signed
+sideload key, alias/password `tubereap`). The current build is signed with
+certificate SHA-256:
+
+```
+4394e801d95b9833cc3b279c8c7db9a8811ce8510ee589d39a3c4a6d30729e0d
+```
+
+If the installed copy was signed with an older key, uninstall it before
+installing this APK.
+
+## Legacy native app
+
+The old standalone Java front end around the `tubereap` CLI is still in
+`src/`, with its own manifest and build script:
+
+```sh
+bash android/build-native-apk.sh
+```
+
+Output: `android/TubeReap-0.0.1A-native.apk` (about 2.2 MB, arm64-v8a,
+versionCode 2). It predates the current web UI and legal pages and only
+handles direct `http(s)` media, so the WebView APK above is the supported
+build.
 
 ## Scope
 
-Only the MVP features of the CLI are available: direct media links,
-HTML5/OG pages, Vimeo pages that still expose a page config, and
-`http(s)` progressive formats. ffmpeg merging, HLS/DASH, DRM, playlists
-and extractors for other sites are out of scope.
-
-Vimeo's live site no longer exposes the legacy page config, so the
-Android app is most useful with direct media URLs.
+The WebView APK exposes everything the web app supports, including YouTube
+through the server's `yt-dlp`/`ffmpeg` bridge. It requires network access to
+the TubeReap server; it cannot download media by itself.

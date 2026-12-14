@@ -275,7 +275,9 @@ async fn apk_download() -> Response {
         )
         .header(header::CONTENT_DISPOSITION, content_disposition(filename))
         .header(header::CONTENT_LENGTH, bytes.len())
-        .header(header::CACHE_CONTROL, "public, max-age=3600")
+        // The build is overwritten in place at the same /apk URL; never let a
+        // browser or proxy keep serving the previous APK from cache.
+        .header(header::CACHE_CONTROL, "no-store, max-age=0")
         .body(Body::from(bytes))
         .unwrap_or_else(|_| {
             error(

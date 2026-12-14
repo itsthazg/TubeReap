@@ -1,25 +1,31 @@
 #!/usr/bin/env bash
-# Build android/TubeReap-<version>.apk without Gradle or the SDK manager.
+# Build the WebView APK that shows the current TubeReap web app.
+#
+# The APK is a shell around the live UI: it loads localhost:8080 when the
+# Termux server runs on the phone, otherwise the public Serveo URL. Downloads
+# go through Android's DownloadManager into the public Downloads folder.
 #
 # Requirements (all available in Termux):
-#   rustc/cargo, openjdk (javac, keytool), aapt2, d8, apksigner, zip, curl
+#   openjdk (javac, keytool), aapt2, d8, apksigner, zip, curl
 #
-# The Android platform jar is downloaded on first use into
-# android/android.jar (ignored by git). Override with ANDROID_JAR=/path.
+# The Android platform jar is downloaded on first use into android/android.jar
+# (ignored by git). Override with ANDROID_JAR=/path.
 set -euo pipefail
 
 VERSION="0.0.1A"
-VERSION_CODE="2"
+VERSION_NAME="$VERSION (ALPHA)"
+VERSION_CODE="3"
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/.." && pwd)"
-BUILD="$HERE/build"
+BUILD="$HERE/build-webapk"
 MANIFEST="$HERE/AndroidManifest.xml"
 SDK_JAR="${ANDROID_JAR:-$HERE/android.jar}"
 KEYSTORE="$HERE/tubereap-release.keystore"
+SOURCES="$HERE/webview-src"
 APK="$HERE/TubeReap-$VERSION.apk"
 
-for tool in cargo javac keytool aapt2 d8 apksigner zip strip; do
+for tool in javac keytool aapt2 d8 apksigner zip; do
     if ! command -v "$tool" >/dev/null 2>&1; then
         echo "missing required tool: $tool" >&2
         exit 1
@@ -34,28 +40,13 @@ if [ ! -f "$SDK_JAR" ] || ! unzip -l "$SDK_JAR" 'android/view/WindowInsets$Type.
     mv "$SDK_JAR.tmp" "$SDK_JAR"
 fi
 
-echo "building the Rust binary..."
-cargo build --release --manifest-path "$REPO/rust/tubereap/Cargo.toml"
-
-case "$(uname -m)" in
-    aarch64|arm64) ABI="arm64-v8a" ;;
-    armv7l|armv8l) ABI="armeabi-v7a" ;;
-    x86_64) ABI="x86_64" ;;
-    i686|i386) ABI="x86" ;;
-    *) echo "unsupported ABI: $(uname -m)" >&2; exit 1 ;;
-esac
+if [ ! -d "$SOURCES" ]; then
+    echo "missing webview sources: $SOURCES" >&2
+    exit 1
+fi
 
 rm -rf "$BUILD"
-mkdir -p "$BUILD/assets" "$BUILD/classes" "$BUILD/dex" "$BUILD/gen"
-mkdir -p "$BUILD/lib/$ABI"
-# The binary is packaged as a native library so that targetSdk >= 29 can
-# still exec() it: Android only allows executing files from the read-only
-# native library directory.
-cp "$REPO/rust/tubereap/target/release/tubereap" "$BUILD/lib/$ABI/libtubereap.so"
-strip "$BUILD/lib/$ABI/libtubereap.so"
-if [ -d "$HERE/assets" ]; then
-    cp -R "$HERE/assets/." "$BUILD/assets/"
-fi
+mkdir -p "$BUILD/classes" "$BUILD/dex" "$BUILD/gen"
 
 echo "compiling resources..."
 aapt2 compile --dir "$HERE/res" -o "$BUILD/res.zip"
@@ -64,18 +55,17 @@ echo "linking resources..."
 aapt2 link -o "$BUILD/base.apk" -I "$SDK_JAR" \
     --manifest "$MANIFEST" \
     -R "$BUILD/res.zip" \
-    -A "$BUILD/assets" \
     --java "$BUILD/gen" \
     --auto-add-overlay \
     --min-sdk-version 28 \
     --target-sdk-version 37 \
     --version-code "$VERSION_CODE" \
-    --version-name "$VERSION"
+    --version-name "$VERSION_NAME"
 
 echo "compiling Java..."
 javac -source 8 -target 8 -Xlint:-options -bootclasspath "$SDK_JAR" \
     -d "$BUILD/classes" \
-    $(find "$HERE/src" -name '*.java' -print) \
+    $(find "$SOURCES" -name '*.java' -print) \
     $(find "$BUILD/gen" -name '*.java' -print)
 
 echo "converting to DEX..."
@@ -84,7 +74,6 @@ d8 --lib "$SDK_JAR" --min-api 28 --output "$BUILD/dex" \
 
 echo "packaging..."
 (cd "$BUILD/dex" && zip -q "$BUILD/base.apk" classes.dex)
-(cd "$BUILD" && zip -q "$BUILD/base.apk" "lib/$ABI/libtubereap.so")
 
 if [ ! -f "$KEYSTORE" ]; then
     echo "creating the project release keystore..."
@@ -103,3 +92,4 @@ apksigner sign \
 
 apksigner verify --verbose --print-certs "$APK"
 echo "APK written to $APK"
+ls -lh "$APK"

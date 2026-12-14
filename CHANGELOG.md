@@ -16,6 +16,15 @@
 - The signed Android APK is also served by the web app itself at `/apk`
   (or `/<name>.apk`), with download buttons on the overview, Settings and
   footer, so `localhost:8080` no longer depends on the separate APK tunnel.
+- The Android APK is now a WebView client of the web app instead of the old
+  native Java screens. It loads `localhost:8080` first and falls back to the
+  public Serveo URL, so it has the current format picker, legal dialogs,
+  bilingual UI and cookie banner. Downloads go through Android's
+  DownloadManager into the public Downloads folder.
+- APK downloads are sent with `Cache-Control: no-store`, and the web UI links
+  use `/apk?v=3`, so a rebuilt APK is never replaced by a browser-cached old
+  build. The legacy standalone front end remains as
+  `android/build-native-apk.sh`.
 
 ## 0.0.1A (ALPHA) — 2026-12-09
 
@@ -51,7 +60,8 @@ full web app described in `webapp/README.md`.
 
 ### Android
 
-- `versionName` 0.0.1A (versionCode 2), built with `android/build-apk.sh`.
+- `versionName` 0.0.1A (versionCode 2), built with the native front-end script
+  (`android/build-native-apk.sh`).
 - APK and signing key are no longer tracked in git (`*.apk`, `*.keystore`
   are ignored); keep a private backup of the keystore to ship updates.
 

@@ -152,4 +152,4 @@ The design uses 3 images: `tubereap-icon.png` (app logo, shown 38 / 144 / 192 px
 3. Do not touch `rust/`, the download logic or the process execution in `MainActivity.java`. Only restyle and restructure the UI.
 4. Touch targets at least 44dp. Respect safe-area insets. Keep text contrast as designed.
 5. Do not commit `*.keystore` or `*.apk`.
-6. Build with `bash android/build-apk.sh` and report any error before changing the design.
+6. Build with `bash android/build-native-apk.sh` and report any error before changing the design.
