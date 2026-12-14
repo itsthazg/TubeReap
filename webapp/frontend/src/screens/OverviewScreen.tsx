@@ -43,7 +43,7 @@ export function OverviewScreen({ t, locale, counts, logEntries, status, reduceMo
                     <Icon>{I.download}</Icon>
                     {t.heroBtn}
                   </MotionButton>
-                  <a className="btn btn-secondary" href="/apk?v=7" download aria-label={t.apkAria}>
+                  <a className="btn btn-secondary" href="/apk?v=8" download aria-label={t.apkAria}>
                     <Icon>{I.android}</Icon>
                     {t.apkBtn}
                   </a>

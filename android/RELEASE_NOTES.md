@@ -14,8 +14,9 @@ current TubeReap web interface. The old WebView shell is removed.
   format table columns and type sizes, step/advantage grids).
 - No Download APK button inside the app anymore (removed from the
   Overview hero, the Settings panel and the footer); the web UI still
-  offers the APK download. App and launcher icons are generated from the
-  web `icon.png` at build time.
+  offers the APK download. The launcher icon is now the web `icon.png`
+  file itself (`@drawable/icon`, copied byte for byte at build time;
+  the old generated `ic_launcher` mipmaps were removed).
 - Code restructured along SOLID principles in both front ends (see
   `ARCHITECTURE.md` at the repo root): single-responsibility modules,
   data-driven format tabs, a shared segmented control, per-screen
@@ -30,18 +31,18 @@ current TubeReap web interface. The old WebView shell is removed.
   Downloads folder and continue in the background with a system
   notification.
 - Edge-to-edge system bar handling on Android 15+.
-- Package: `com.tubereap.app`, versionCode 7, versionName
+- Package: `com.tubereap.app`, versionCode 8, versionName
   `0.0.1A (ALPHA)`, Android 9+ (minSdk 28, targetSdk 37).
 - Extraction/remuxing (yt-dlp/ffmpeg) still runs on the server; the APK is
   a native client, not an offline downloader.
 
 ## APK
 
-- File: `TubeReap-0.0.1A.apk` (532,236 bytes)
+- File: `TubeReap-0.0.1A.apk` (630,271 bytes)
 - SHA-256:
-  `6acad7d624960f7a9b48d12a2c37781754136e4977f2a1d404d854f316c7e3bb`
-- Download: <https://tubereap.serveousercontent.com/apk?v=7>
-- Local: <http://localhost:8080/apk?v=7>
+  `8c3946f5a08a81317574cbbe41ad0af487e0db9942d1b161d6463b8a37c297d2`
+- Download: <https://tubereap.serveousercontent.com/apk?v=8>
+- Local: <http://localhost:8080/apk?v=8>
 - Signed with the project self-signed release key (certificate SHA-256
   `4394e801d95b9833cc3b279c8c7db9a8811ce8510ee589d39a3c4a6d30729e0d`).
 - If the installed copy was signed with an older key, uninstall it first.

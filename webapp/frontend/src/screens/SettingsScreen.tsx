@@ -98,7 +98,7 @@ export function SettingsScreen({ t, settings, resolvedTheme, reduceMotion, setTh
                     <h3>{t.apkVersion}</h3>
                     <p>{t.apkDesc}</p>
                   </div>
-                  <a className="btn btn-primary" href="/apk?v=7" download aria-label={t.apkAria}>
+                  <a className="btn btn-primary" href="/apk?v=8" download aria-label={t.apkAria}>
                     <Icon>{I.android}</Icon>
                     {t.apkBtn}
                   </a>

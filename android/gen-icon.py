@@ -1,34 +1,32 @@
 #!/usr/bin/env python3
-"""Regenerate the TubeReap launcher icon at the standard mipmap sizes.
+"""Copy the web app's icon.png into the Android project, byte for byte.
 
-Downscales the current web icon (webapp/frontend/public/icon.png) with
-Pillow. Run from anywhere:
+The APK's launcher icon is the web icon itself
+(res/drawable-nodpi/icon.png, referenced as @drawable/icon), the in-app
+brand mark is the same file, and assets/icon.png keeps an exact copy
+inside the APK for verification. Run from anywhere:
 
     python3 android/gen-icon.py
 """
 
+import hashlib
 import os
-
-from PIL import Image
+import shutil
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SOURCE = os.path.join(HERE, "..", "webapp", "frontend", "public", "icon.png")
-
-SIZES = {
-    "mdpi": 48,
-    "hdpi": 72,
-    "xhdpi": 96,
-    "xxhdpi": 144,
-    "xxxhdpi": 192,
-}
+TARGETS = [
+    os.path.join(HERE, "res", "drawable-nodpi", "icon.png"),
+    os.path.join(HERE, "res", "drawable-nodpi", "brand_mark.png"),
+    os.path.join(HERE, "assets", "icon.png"),
+]
 
 
 def main():
-    icon = Image.open(SOURCE).convert("RGBA")
-    for name, size in SIZES.items():
-        out = os.path.join(HERE, "res", "mipmap-" + name, "ic_launcher.png")
-        icon.resize((size, size), Image.LANCZOS).save(out, optimize=True)
-        print(out, size)
+    digest = hashlib.sha256(open(SOURCE, "rb").read()).hexdigest()
+    for out in TARGETS:
+        shutil.copyfile(SOURCE, out)
+        print(out, digest)
 
 
 if __name__ == "__main__":

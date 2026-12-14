@@ -15,7 +15,7 @@ choices, legal dialogs, cookie banner, EN/VI switch, boot screen and the
   server, so the app needs network access to that server. Files are saved
   in the public **Downloads** folder with the system notification.
 - Android 9+ (minSdk 28, targetSdk 37).
-- Package: `com.tubereap.app`, versionCode 7,
+- Package: `com.tubereap.app`, versionCode 8,
   versionName `0.0.1A (ALPHA)`.
 - No bundled native library: the APK is DEX + resources + font/string
   assets (about 504 KB).
@@ -36,7 +36,7 @@ The script uses only Termux packages (`openjdk`, `aapt2`, `d8`, `apksigner`,
 `android/android.jar` (ignored by git).
 
 Output: `android/TubeReap-0.0.1A.apk`. The APK is gitignored and is served
-by the web app at `/apk`. The buttons in the web UI use `/apk?v=7` so
+by the web app at `/apk`. The buttons in the web UI use `/apk?v=8` so
 browsers do not reuse a cached older APK.
 
 The project release key is `android/tubereap-release.keystore` (self-signed

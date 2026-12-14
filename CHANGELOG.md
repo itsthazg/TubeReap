@@ -28,8 +28,9 @@
   same 900/640/510/400 breakpoints as `styles.css`.
 - Removed the Download APK buttons from inside the native app (Overview
   hero, Settings panel and footer link); the web UI keeps its APK download
-  buttons. The APK icon is now sourced directly from the web
-  `icon.png` at build time (in-app mark and launcher mipmaps).
+  buttons. The APK icon is now the web `icon.png` itself, copied byte
+  for byte at build time (`@drawable/icon` launcher icon, in-app mark
+  and an exact `assets/icon.png`).
 - Refactored web and APK along SOLID principles (see `ARCHITECTURE.md`):
   web `App.tsx` (2103 lines) split into `lib/` pure logic, `api.ts`,
   `hooks/`, `components/` and per-screen components with segregated
@@ -37,8 +38,8 @@
   slimmed via `Api`/`FileNamer`/`LegalDialogs`/`CookieBanner`/
   `HealthMonitor`. Behaviour and UI unchanged.
 - APK downloads are sent with `Cache-Control: no-store`, and the web UI links
-  use `/apk?v=7`, so a rebuilt APK is never replaced by a browser-cached old
-  build. Build with `android/build-apk.sh` (versionCode 7); the previous
+  use `/apk?v=8`, so a rebuilt APK is never replaced by a browser-cached old
+  build. Build with `android/build-apk.sh` (versionCode 8); the previous
   WebView shell was removed.
 
 ## 0.0.1A (ALPHA) — 2026-12-09

@@ -14,7 +14,7 @@ set -euo pipefail
 
 VERSION="0.0.1A"
 VERSION_NAME="$VERSION (ALPHA)"
-VERSION_CODE="7"
+VERSION_CODE="8"
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/.." && pwd)"
@@ -39,22 +39,18 @@ if [ ! -f "$SDK_JAR" ] || ! unzip -l "$SDK_JAR" 'android/view/WindowInsets$Type.
     mv "$SDK_JAR.tmp" "$SDK_JAR"
 fi
 
+# Icons come straight from the web app: gen-icon.py copies the web
+# icon.png byte for byte to res/drawable-nodpi/icon.png (the launcher
+# icon, @drawable/icon), brand_mark.png (in-app mark) and assets/icon.png.
+WEB_ICON="$REPO/webapp/frontend/public/icon.png"
+if [ -f "$WEB_ICON" ] && command -v python3 >/dev/null 2>&1; then
+    python3 "$HERE/gen-icon.py" >/dev/null
+fi
+
 rm -rf "$BUILD"
 mkdir -p "$BUILD/assets" "$BUILD/classes" "$BUILD/dex" "$BUILD/gen"
 if [ -d "$HERE/assets" ]; then
     cp -R "$HERE/assets/." "$BUILD/assets/"
-fi
-
-# Icons come straight from the web app: res/drawable-nodpi/brand_mark.png is
-# the web icon.png itself, and the launcher mipmaps are downscales of it
-# (android/gen-icon.py). This keeps the APK icon identical to the web one.
-WEB_ICON="$REPO/webapp/frontend/public/icon.png"
-if [ -f "$WEB_ICON" ]; then
-    cp "$WEB_ICON" "$HERE/res/drawable-nodpi/brand_mark.png"
-    if command -v python3 >/dev/null 2>&1 \
-            && python3 -c 'import PIL' >/dev/null 2>&1; then
-        python3 "$HERE/gen-icon.py" >/dev/null
-    fi
 fi
 
 echo "compiling resources..."

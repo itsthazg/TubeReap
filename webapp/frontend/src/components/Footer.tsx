@@ -19,7 +19,7 @@ export function Footer({
             <span className="footer-right">
               <Icon>{I.code}</Icon>
               {t.footerRust}
-              <a className="footer-terms" href="/apk?v=7" download>
+              <a className="footer-terms" href="/apk?v=8" download>
                 {t.footerApk}
               </a>
               <button type="button" className="footer-terms" onClick={() => setLegalOpen('terms')}>
