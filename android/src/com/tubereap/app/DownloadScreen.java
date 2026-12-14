@@ -32,7 +32,7 @@ import java.util.List;
 
 /** Native version of the Y2Mate-style download screen. */
 public final class DownloadScreen {
-    private final Host host;
+    private final DownloadHost host;
     private final Ui ui;
     private final Lang lang;
     private final Theme t;
@@ -51,6 +51,7 @@ public final class DownloadScreen {
     private final List<LinearLayout> tabCells = new ArrayList<LinearLayout>();
     private final List<TextView> tabLabels = new ArrayList<TextView>();
     private final List<ImageView> tabIcons = new ArrayList<ImageView>();
+    private final List<String> tabValues = new ArrayList<String>();
     private final LinearLayout tableHost;
     private final LinearLayout progressWrap;
     private final ProgressBar progressBar;
@@ -65,7 +66,7 @@ public final class DownloadScreen {
     private String loadedThumb;
     private boolean syncingText;
 
-    public DownloadScreen(Host host) {
+    public DownloadScreen(DownloadHost host) {
         this.host = host;
         this.ui = host.ui();
         this.lang = host.lang();
@@ -213,9 +214,15 @@ public final class DownloadScreen {
         tabList = ui.row();
         tabList.setGravity(Gravity.CENTER_VERTICAL);
         formatCard.addView(tabList, ui.match());
-        addTab(0, R.drawable.ic_audio, "Audio", "audio");
-        addTab(1, R.drawable.ic_video, "Video", "video");
-        addTab(2, R.drawable.ic_plus, "Other", "other");
+        /* Open/Closed: tabs are data — adding a tab means adding one
+           entry here, without touching the render/styling code below. */
+        Object[][] tabs = {
+                {R.drawable.ic_audio, "Audio", "audio"},
+                {R.drawable.ic_video, "Video", "video"},
+                {R.drawable.ic_plus, "Other", "other"}};
+        for (int i = 0; i < tabs.length; i++) {
+            addTab(i, (Integer) tabs[i][0], (String) tabs[i][1], (String) tabs[i][2]);
+        }
         formatCard.addView(ui.divider());
 
         tableHost = ui.column();
@@ -428,6 +435,7 @@ public final class DownloadScreen {
         tabCells.add(cell);
         tabLabels.add(text);
         tabIcons.add(iconView);
+        tabValues.add(value);
         if (index > 0) {
             View gap = new View(ui.context);
             tabList.addView(gap, new LinearLayout.LayoutParams(ui.dp(2), 1));
@@ -435,9 +443,8 @@ public final class DownloadScreen {
     }
 
     private void styleTabs(String tab) {
-        String[] values = {"audio", "video", "other"};
         for (int i = 0; i < tabCells.size(); i++) {
-            boolean selected = values[i].equals(tab);
+            boolean selected = tabValues.get(i).equals(tab);
             tabCells.get(i).setBackground(selected
                     ? ui.rounded(t.pressed, t.line, 1, Ui.R_SMALL)
                     : ui.rounded(0, 0, 0, Ui.R_SMALL));

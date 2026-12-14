@@ -19,29 +19,14 @@ import java.nio.charset.StandardCharsets;
  * phone, otherwise the public tunnel. Extraction and remuxing still happen
  * on the server because YouTube needs yt-dlp/ffmpeg.</p>
  */
-public final class Server {
+public final class Server implements Api {
     public static final String LOCAL = "http://127.0.0.1:8080";
     public static final String PUBLIC = "https://tubereap.serveousercontent.com";
     private static final String USER_AGENT = "TubeReap-Android/0.0.1A (ALPHA)";
 
-    public static final class ApiException extends Exception {
-        public ApiException(String message) {
-            super(message);
-        }
-    }
-
-    public static final class Health {
-        public final String version;
-        public final long uptime;
-
-        Health(String version, long uptime) {
-            this.version = version;
-            this.uptime = uptime;
-        }
-    }
-
     private volatile String base = PUBLIC;
 
+    @Override
     public String base() {
         return base;
     }
@@ -54,6 +39,7 @@ public final class Server {
      * Chooses localhost when the Termux server is reachable, otherwise the
      * public Serveo origin. Safe to call off the UI thread.
      */
+    @Override
     public boolean selectBase() {
         if (healthAt(LOCAL) != null) {
             base = LOCAL;
@@ -67,6 +53,7 @@ public final class Server {
      * Re-checks the current server and falls back to the other origin if it
      * went away (or came back). Returns true when either server is healthy.
      */
+    @Override
     public boolean refresh() {
         if (healthAt(base) != null) {
             return true;
@@ -79,6 +66,7 @@ public final class Server {
         return false;
     }
 
+    @Override
     public Health health() throws ApiException {
         Health health = healthAt(base);
         if (health == null) {
@@ -87,6 +75,7 @@ public final class Server {
         return health;
     }
 
+    @Override
     public MediaInfo info(String mediaUrl) throws ApiException {
         HttpURLConnection connection = null;
         try {
@@ -126,6 +115,7 @@ public final class Server {
      * and replies with JSON on failure, so a broken link never becomes an
      * empty or error file in Downloads.
      */
+    @Override
     public void probeDownload(String mediaUrl, String format) throws ApiException {
         HttpURLConnection connection = null;
         try {
@@ -147,13 +137,10 @@ public final class Server {
         }
     }
 
+    @Override
     public String downloadUrl(String mediaUrl, String format) {
         return base + "/api/download?url=" + Uri.encode(mediaUrl)
                 + "&format=" + Uri.encode(format == null ? "best" : format);
-    }
-
-    public String apkUrl() {
-        return base + "/apk?v=5";
     }
 
     private Health healthAt(String origin) {

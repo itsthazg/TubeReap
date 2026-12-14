@@ -103,7 +103,7 @@ setsid nohup ./deploy/serveo-tunnels.sh >/dev/null 2>&1 &
 Web server đọc APK từ `../android/TubeReap-0.0.1A.apk` (hoặc biến
 `APK_PATH`) và phục vụ tại `/apk`, nên bản chạy ở `localhost:8080` cũng tải
 được APK mà không cần tunnel phụ. Nút **Tải APK** nằm ở trang Tổng quan,
-Cài đặt và chân trang và dùng `/apk?v=5` để tránh cache bản APK cũ.
+Cài đặt và chân trang và dùng `/apk?v=7` để tránh cache bản APK cũ.
 
 APK hiện tại là ứng dụng Android native thật (giao diện Java, không
 WebView) phản ánh đúng web app này, build bằng

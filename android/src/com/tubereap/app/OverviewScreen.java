@@ -14,7 +14,7 @@ import java.util.Locale;
 
 /** Overview screen: hero, counters and the latest activity. */
 public final class OverviewScreen {
-    private final Host host;
+    private final OverviewHost host;
     private final Ui ui;
     private final Lang lang;
     private final ScrollView root;
@@ -25,7 +25,7 @@ public final class OverviewScreen {
     private final Ui.Badge badge;
     private final NumberFormat numbers;
 
-    public OverviewScreen(Host host) {
+    public OverviewScreen(OverviewHost host) {
         this.host = host;
         this.ui = host.ui();
         this.lang = host.lang();
@@ -136,31 +136,8 @@ public final class OverviewScreen {
                 host.goTo(Host.DOWNLOAD);
             }
         });
-        final Ui.Action apk = ui.secondaryButton(lang.s("apkBtn"), R.drawable.ic_android);
-        apk.view.setMinimumWidth(0);
-        apk.view.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                host.downloadApk();
-            }
-        });
-
-        float widthDp = ui.viewportWidthDp();
-        if (widthDp < 380) {
-            actions.setOrientation(LinearLayout.VERTICAL);
-            actions.addView(start.view, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            LinearLayout.LayoutParams apkParams = ui.match();
-            apkParams.topMargin = ui.dp(8);
-            actions.addView(apk.view, apkParams);
-        } else {
-            actions.addView(start.view, new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            LinearLayout.LayoutParams apkParams = new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            apkParams.leftMargin = ui.dp(8);
-            actions.addView(apk.view, apkParams);
-        }
+        actions.addView(start.view, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         hero.addView(left, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));

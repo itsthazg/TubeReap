@@ -14,9 +14,10 @@ set -euo pipefail
 
 VERSION="0.0.1A"
 VERSION_NAME="$VERSION (ALPHA)"
-VERSION_CODE="5"
+VERSION_CODE="7"
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
+REPO="$(cd "$HERE/.." && pwd)"
 BUILD="$HERE/build-native"
 MANIFEST="$HERE/AndroidManifest.xml"
 SDK_JAR="${ANDROID_JAR:-$HERE/android.jar}"
@@ -42,6 +43,18 @@ rm -rf "$BUILD"
 mkdir -p "$BUILD/assets" "$BUILD/classes" "$BUILD/dex" "$BUILD/gen"
 if [ -d "$HERE/assets" ]; then
     cp -R "$HERE/assets/." "$BUILD/assets/"
+fi
+
+# Icons come straight from the web app: res/drawable-nodpi/brand_mark.png is
+# the web icon.png itself, and the launcher mipmaps are downscales of it
+# (android/gen-icon.py). This keeps the APK icon identical to the web one.
+WEB_ICON="$REPO/webapp/frontend/public/icon.png"
+if [ -f "$WEB_ICON" ]; then
+    cp "$WEB_ICON" "$HERE/res/drawable-nodpi/brand_mark.png"
+    if command -v python3 >/dev/null 2>&1 \
+            && python3 -c 'import PIL' >/dev/null 2>&1; then
+        python3 "$HERE/gen-icon.py" >/dev/null
+    fi
 fi
 
 echo "compiling resources..."

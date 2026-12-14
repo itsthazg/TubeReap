@@ -14,7 +14,7 @@ import java.util.List;
 
 /** Session log screen with the current output folder. */
 public final class LogScreen {
-    private final Host host;
+    private final LogHost host;
     private final Ui ui;
     private final Lang lang;
     private final ScrollView root;
@@ -30,7 +30,7 @@ public final class LogScreen {
     private int rendered = -1;
     private boolean expanded = true;
 
-    public LogScreen(Host host) {
+    public LogScreen(LogHost host) {
         this.host = host;
         this.ui = host.ui();
         this.lang = host.lang();

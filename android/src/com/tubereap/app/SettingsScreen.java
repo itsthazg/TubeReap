@@ -9,13 +9,13 @@ import android.widget.TextView;
 
 /** Settings screen: interface, Android app, downloads and log. */
 public final class SettingsScreen {
-    private final Host host;
+    private final SettingsHost host;
     private final Ui ui;
     private final Lang lang;
     private final ScrollView root;
     private final TextView formatValue;
 
-    public SettingsScreen(Host host) {
+    public SettingsScreen(SettingsHost host) {
         this.host = host;
         this.ui = host.ui();
         this.lang = host.lang();
@@ -26,7 +26,6 @@ public final class SettingsScreen {
         page.addView(Components.intro(ui, lang.s("setTitle"), lang.s("setDesc"), null));
 
         page.addView(buildAppearance(prefs), gap());
-        page.addView(buildApk(), gap());
 
         LinearLayout downloadPanel = ui.panel();
         downloadPanel.addView(ui.panelHeading(R.drawable.ic_download,
@@ -133,25 +132,6 @@ public final class SettingsScreen {
         });
         panel.addView(Components.settingRow(ui, false,
                 lang.s("bootLabel"), lang.s("bootDesc"), boot, false));
-        return panel;
-    }
-
-    private LinearLayout buildApk() {
-        LinearLayout panel = ui.panel();
-        panel.addView(ui.panelHeading(R.drawable.ic_android,
-                lang.s("apkPanelTitle"), lang.s("apkPanelSub")));
-        panel.addView(ui.divider());
-
-        final Ui.Action apk = ui.primaryButton(lang.s("apkBtn"), R.drawable.ic_android);
-        apk.view.setMinimumWidth(0);
-        apk.view.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                host.downloadApk();
-            }
-        });
-        panel.addView(Components.settingRow(ui, true,
-                lang.s("apkVersion"), lang.s("apkDesc"), apk.view, true));
         return panel;
     }
 

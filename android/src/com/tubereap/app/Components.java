@@ -25,7 +25,7 @@ public final class Components {
         return view;
     }
 
-    public static LinearLayout footer(final Host host) {
+    public static LinearLayout footer(final BaseHost host) {
         final Ui ui = host.ui();
         final Lang lang = host.lang();
         final Theme t = ui.t;
@@ -45,15 +45,6 @@ public final class Components {
         rustRow.addView(ui.icon(R.drawable.ic_code, 14, t.muted));
         TextView rust = ui.text("  " + lang.s("footerRust"), 12, 400, t.muted);
         rustRow.addView(rust);
-        TextView apk = link(ui, lang.s("footerApk"), new Runnable() {
-            @Override
-            public void run() {
-                host.downloadApk();
-            }
-        });
-        LinearLayout.LayoutParams apkParams = ui.wrap();
-        apkParams.leftMargin = ui.dp(10);
-        rustRow.addView(apk, apkParams);
         footer.addView(rustRow);
 
         LinearLayout legal = ui.row();

@@ -59,7 +59,6 @@ public class MainActivity extends Activity implements Host, LogStore.Listener {
             Pattern.CASE_INSENSITIVE);
     private static final Pattern VALID_URL = Pattern.compile("^https?://[^\\s]+$",
             Pattern.CASE_INSENSITIVE);
-    private static final String APK_FILE = "TubeReap-0.0.1A.apk";
     private static final int REQUEST_STORAGE = 41;
 
     private static final int[] NAV_ICONS = {
@@ -68,7 +67,8 @@ public class MainActivity extends Activity implements Host, LogStore.Listener {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final LogStore logStore = new LogStore();
-    private final Server server = new Server();
+    private final Api server = new Server();
+    private final FileNamer fileNamer = new FileNamer(this);
     private final Map<Long, String> downloads = new ConcurrentHashMap<Long, String>();
 
     private Prefs prefs;
@@ -106,7 +106,7 @@ public class MainActivity extends Activity implements Host, LogStore.Listener {
     private String statusText = "";
     private boolean serverOnline;
     private String serverVersionRaw;
-    private boolean healthRunning;
+    private HealthMonitor healthMonitor;
     private boolean alive = true;
     private boolean receiverRegistered;
     private Runnable pendingAction;
@@ -176,7 +176,19 @@ public class MainActivity extends Activity implements Host, LogStore.Listener {
         render();
         applySharedUrl(getIntent());
         maybeShowBoot();
-        startHealthLoop();
+        healthMonitor = new HealthMonitor(handler, server,
+                new HealthMonitor.Listener() {
+                    @Override
+                    public void onHealth(boolean online, String version) {
+                        if (!alive) {
+                            return;
+                        }
+                        serverOnline = online;
+                        serverVersionRaw = version;
+                        updateServerTexts();
+                    }
+                });
+        healthMonitor.start();
     }
 
     @Override
@@ -224,6 +236,9 @@ public class MainActivity extends Activity implements Host, LogStore.Listener {
     @Override
     protected void onDestroy() {
         alive = false;
+        if (healthMonitor != null) {
+            healthMonitor.shutdown();
+        }
         logStore.removeListener(this);
         handler.removeCallbacksAndMessages(null);
         super.onDestroy();
@@ -639,11 +654,6 @@ public class MainActivity extends Activity implements Host, LogStore.Listener {
     }
 
     @Override
-    public Theme theme() {
-        return theme;
-    }
-
-    @Override
     public Prefs prefs() {
         return prefs;
     }
@@ -666,11 +676,6 @@ public class MainActivity extends Activity implements Host, LogStore.Listener {
     @Override
     public void setUrl(String value) {
         draftUrl = value == null ? "" : value;
-    }
-
-    @Override
-    public String format() {
-        return draftFormat;
     }
 
     @Override
@@ -768,16 +773,6 @@ public class MainActivity extends Activity implements Host, LogStore.Listener {
     }
 
     @Override
-    public String serverBase() {
-        return server.base();
-    }
-
-    @Override
-    public boolean serverOnline() {
-        return serverOnline;
-    }
-
-    @Override
     public void registerServerText(TextView view) {
         if (view == null) {
             return;
@@ -786,13 +781,7 @@ public class MainActivity extends Activity implements Host, LogStore.Listener {
         view.setText(serverVersion());
     }
 
-    @Override
-    public boolean cookieConsent() {
-        return prefs.cookieConsent();
-    }
-
-    @Override
-    public void acceptCookies() {
+    private void acceptCookies() {
         prefs.setCookieConsent(true);
         if (cookieBanner != null) {
             rootFrame.removeView(cookieBanner);
@@ -866,7 +855,7 @@ public class MainActivity extends Activity implements Host, LogStore.Listener {
             public void run() {
                 try {
                     if (!server.refresh()) {
-                        throw new Server.ApiException(lang.s("serverOffline"));
+                        throw new Api.ApiException(lang.s("serverOffline"));
                     }
                     final MediaInfo data = server.info(trimmed);
                     handler.post(new Runnable() {
@@ -961,12 +950,12 @@ public class MainActivity extends Activity implements Host, LogStore.Listener {
             public void run() {
                 try {
                     if (!server.refresh()) {
-                        throw new Server.ApiException(lang.s("serverOffline"));
+                        throw new Api.ApiException(lang.s("serverOffline"));
                     }
                     server.probeDownload(mediaUrl, fmt);
-                    final String fileName = mediaFileName(mediaUrl, fmt);
+                    final String fileName = fileNamer.mediaFileName(info, fmt);
                     final long id = enqueue(server.downloadUrl(mediaUrl, fmt), fileName,
-                            mimeFor(extFor(fmt)), "TubeReap");
+                            FileNamer.mimeFor(fileNamer.extFor(info, fmt)), "TubeReap");
                     downloads.put(id, fileName);
                     handler.post(new Runnable() {
                         @Override
@@ -1017,43 +1006,6 @@ public class MainActivity extends Activity implements Host, LogStore.Listener {
     }
 
     @Override
-    public void downloadApk() {
-        withStoragePermission(new Runnable() {
-            @Override
-            public void run() {
-                new Thread(new Runnable() {
-                    @Override
-                    public void run() {
-                        try {
-                            server.refresh();
-                            String fileName = uniqueFile(APK_FILE);
-                            final long id = enqueue(server.apkUrl(), fileName,
-                                    "application/vnd.android.package-archive",
-                                    "TubeReap 0.0.1A (ALPHA)");
-                            downloads.put(id, fileName);
-                            handler.post(new Runnable() {
-                                @Override
-                                public void run() {
-                                    note(LogStore.INFO, lang.s("msgQueued"));
-                                    toast(lang.s("msgQueued"));
-                                }
-                            });
-                        } catch (final Exception error) {
-                            handler.post(new Runnable() {
-                                @Override
-                                public void run() {
-                                    note(LogStore.WARN, message(error));
-                                    toast(message(error));
-                                }
-                            });
-                        }
-                    }
-                }, "tubereap-apk").start();
-            }
-        });
-    }
-
-    @Override
     public void openLegal(String kind) {
         if (rootFrame == null) {
             return;
@@ -1062,99 +1014,7 @@ public class MainActivity extends Activity implements Host, LogStore.Listener {
             rootFrame.removeView(legalOverlay);
             legalOverlay = null;
         }
-
-        String title;
-        String key;
-        if ("privacy".equals(kind)) {
-            title = lang.s("privacyTitle");
-            key = "privacySections";
-        } else if ("cookies".equals(kind)) {
-            title = lang.s("cookieTitle");
-            key = "cookieSections";
-        } else {
-            title = lang.s("termsTitle");
-            key = "termsSections";
-        }
-
-        final FrameLayout overlay = new FrameLayout(this);
-        overlay.setBackgroundColor(theme.overlay);
-        overlay.setClickable(true);
-        overlay.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                if (legalOverlay != null) {
-                    rootFrame.removeView(legalOverlay);
-                    legalOverlay = null;
-                }
-            }
-        });
-
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(ui.rounded(theme.surface, theme.line, 1, Ui.R_PANEL));
-        card.setElevation(ui.dp(18));
-        card.setClickable(true);
-
-        LinearLayout head = new LinearLayout(this);
-        head.setOrientation(LinearLayout.HORIZONTAL);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        head.setPadding(ui.dp(20), ui.dp(12), ui.dp(8), ui.dp(12));
-        TextView heading = ui.text(title, 18, 700, theme.ink);
-        heading.setLetterSpacing(-0.02f);
-        head.addView(heading, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        LinearLayout close = Components.iconButton(ui, R.drawable.ic_close,
-                new Runnable() {
-                    @Override
-                    public void run() {
-                        if (legalOverlay != null) {
-                            rootFrame.removeView(legalOverlay);
-                            legalOverlay = null;
-                        }
-                    }
-                });
-        head.addView(close);
-        card.addView(head, ui.match());
-        card.addView(ui.divider());
-
-        ScrollView body = new ScrollView(this);
-        body.setVerticalScrollBarEnabled(true);
-        LinearLayout sections = ui.column();
-        sections.setPadding(ui.dp(20), 0, ui.dp(20), ui.dp(18));
-        body.addView(sections, new ScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-        for (String[] pair : lang.pairs(key)) {
-            TextView sectionTitle = ui.text(pair[0], 14.5f, 600, theme.ink);
-            LinearLayout.LayoutParams sectionParams = ui.match();
-            sectionParams.topMargin = ui.dp(16);
-            sections.addView(sectionTitle, sectionParams);
-
-            TextView paragraph = ui.text(pair[1], 13.5f, 400, theme.muted);
-            paragraph.setLineSpacing(ui.dp(3), 1.35f);
-            LinearLayout.LayoutParams paragraphParams = ui.match();
-            paragraphParams.topMargin = ui.dp(5);
-            sections.addView(paragraph, paragraphParams);
-        }
-        TextView updated = ui.text(lang.s("termsUpdated"), 11, 400, theme.muted);
-        LinearLayout.LayoutParams updatedParams = ui.match();
-        updatedParams.topMargin = ui.dp(20);
-        sections.addView(updated, updatedParams);
-
-        int screenHeight = getResources().getDisplayMetrics().heightPixels;
-        int bodyHeight = Math.min(Math.round(screenHeight * 0.66f), ui.dp(560));
-        card.addView(body, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, bodyHeight));
-
-        int screenWidth = getResources().getDisplayMetrics().widthPixels;
-        int cardWidth = Math.min(ui.dp(640), Math.round(screenWidth * 0.92f));
-        overlay.addView(card, new FrameLayout.LayoutParams(
-                cardWidth, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
-
-        rootFrame.addView(overlay, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT));
-        legalOverlay = overlay;
+        legalOverlay = LegalDialogs.show(this, rootFrame, ui, theme, lang, kind);
     }
 
     @Override
@@ -1178,7 +1038,7 @@ public class MainActivity extends Activity implements Host, LogStore.Listener {
                 return false;
             }
             clipboard.setPrimaryClip(ClipData.newPlainText("TubeReap",
-                    downloadsDirectory().getAbsolutePath()));
+                    fileNamer.downloadsDirectory().getAbsolutePath()));
             return true;
         } catch (Exception error) {
             return false;
@@ -1247,54 +1107,19 @@ public class MainActivity extends Activity implements Host, LogStore.Listener {
         if (rootFrame == null || prefs.cookieConsent()) {
             return;
         }
-        cookieBanner = new FrameLayout(this);
-
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(14));
-        card.setBackground(ui.rounded(theme.surface, theme.line, 1, 14));
-        card.setElevation(ui.dp(10));
-
-        TextView text = ui.text(lang.s("cookieBannerText"), 13, 400, theme.muted);
-        text.setLineSpacing(ui.dp(2), 1.3f);
-        card.addView(text, ui.match());
-
-        LinearLayout actions = new LinearLayout(this);
-        actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams actionsParams = ui.match();
-        actionsParams.topMargin = ui.dp(10);
-        card.addView(actions, actionsParams);
-
-        final Ui.Action learn = ui.secondaryButton(lang.s("cookieLearn"), 0);
-        learn.view.setMinimumHeight(ui.dp(36));
-        learn.view.setMinimumWidth(0);
-        learn.label.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
-        learn.view.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                openLegal("cookies");
-            }
-        });
-        actions.addView(learn.view, ui.wrap());
-
-        final Ui.Action accept = ui.downloadButton(lang.s("cookieAccept"), 0);
-        accept.view.setMinimumHeight(ui.dp(36));
-        accept.view.setMinimumWidth(0);
-        accept.label.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
-        accept.view.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                acceptCookies();
-            }
-        });
-        LinearLayout.LayoutParams acceptParams = ui.wrap();
-        acceptParams.leftMargin = ui.dp(8);
-        actions.addView(accept.view, acceptParams);
-
-        cookieBanner.addView(card, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
+        cookieBanner = CookieBanner.build(this, ui, theme, lang,
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        acceptCookies();
+                    }
+                },
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        openLegal("cookies");
+                    }
+                });
         cookieParams = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -1308,53 +1133,6 @@ public class MainActivity extends Activity implements Host, LogStore.Listener {
     }
 
     /* ---------------------------------------------------------- health poll */
-
-    private void startHealthLoop() {
-        handler.post(new Runnable() {
-            @Override
-            public void run() {
-                refreshServer();
-                if (alive) {
-                    handler.postDelayed(this, 30000);
-                }
-            }
-        });
-    }
-
-    private void refreshServer() {
-        if (healthRunning) {
-            return;
-        }
-        healthRunning = true;
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                boolean online = server.selectBase();
-                String version = null;
-                if (online) {
-                    try {
-                        version = server.health().version;
-                    } catch (Exception ignored) {
-                        online = false;
-                    }
-                }
-                final boolean up = online;
-                final String value = version;
-                handler.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        healthRunning = false;
-                        if (!alive) {
-                            return;
-                        }
-                        serverOnline = up;
-                        serverVersionRaw = value;
-                        updateServerTexts();
-                    }
-                });
-            }
-        }, "tubereap-health").start();
-    }
 
     private void updateServerTexts() {
         String text = serverVersion();
@@ -1486,12 +1264,6 @@ public class MainActivity extends Activity implements Host, LogStore.Listener {
         }
     }
 
-    private File downloadsDirectory() {
-        File dir = Environment.getExternalStoragePublicDirectory(
-                Environment.DIRECTORY_DOWNLOADS);
-        return dir == null ? getExternalFilesDir(null) : dir;
-    }
-
     private long enqueue(String url, String fileName, String mime, String title)
             throws Exception {
         DownloadManager manager =
@@ -1510,111 +1282,6 @@ public class MainActivity extends Activity implements Host, LogStore.Listener {
         request.setAllowedOverMetered(true);
         request.setAllowedOverRoaming(true);
         return manager.enqueue(request);
-    }
-
-    private String mediaFileName(String mediaUrl, String spec) {
-        MediaInfo current = info;
-        String title = current == null ? "TubeReap" : current.titleOr("TubeReap");
-        String quality = qualityLabel(spec);
-        String ext = extFor(spec);
-        String base = sanitize(title);
-        if (quality.length() > 0) {
-            base = base + " - " + sanitize(quality);
-        }
-        if (base.length() == 0) {
-            base = "TubeReap";
-        }
-        if (base.length() > 96) {
-            base = base.substring(0, 96).trim();
-        }
-        return uniqueFile(base + "." + ext);
-    }
-
-    private String qualityLabel(String spec) {
-        if (spec != null && spec.startsWith("mp3:")) {
-            String[] parts = spec.split(":");
-            if (parts.length >= 3) {
-                return "MP3 " + parts[2] + "kbps";
-            }
-            return "MP3";
-        }
-        MediaInfo current = info;
-        if (current == null || spec == null) {
-            return "";
-        }
-        for (MediaInfo.Format format : current.formats) {
-            if (!format.formatId.equals(spec)) {
-                continue;
-            }
-            if (format.audioOnly) {
-                String ext = format.ext == null ? "" : format.ext.toUpperCase(Locale.US);
-                return format.tbr == null ? ext
-                        : ext + " " + Math.round(format.tbr) + "kbps";
-            }
-            if (format.height != null) {
-                return format.height + "p";
-            }
-            if (format.resolution != null && format.resolution.length() > 0
-                    && !"unknown".equalsIgnoreCase(format.resolution)) {
-                return format.resolution;
-            }
-            return format.formatId;
-        }
-        return "";
-    }
-
-    private String extFor(String spec) {
-        if (spec != null && spec.startsWith("mp3:")) {
-            return "mp3";
-        }
-        MediaInfo current = info;
-        return current == null ? "mp4" : current.extForSpec(spec);
-    }
-
-    private static String mimeFor(String ext) {
-        if ("mp3".equalsIgnoreCase(ext)) {
-            return "audio/mpeg";
-        }
-        if ("m4a".equalsIgnoreCase(ext)) {
-            return "audio/mp4";
-        }
-        if ("webm".equalsIgnoreCase(ext)) {
-            return "video/webm";
-        }
-        if ("opus".equalsIgnoreCase(ext)) {
-            return "audio/opus";
-        }
-        return "video/mp4";
-    }
-
-    private static String sanitize(String value) {
-        if (value == null) {
-            return "";
-        }
-        String clean = value.replaceAll("[\\\\/:*?\"<>|\\r\\n\\t]", " ")
-                .replaceAll("\\s+", " ").trim();
-        while (clean.endsWith(".")) {
-            clean = clean.substring(0, clean.length() - 1).trim();
-        }
-        return clean;
-    }
-
-    private String uniqueFile(String fileName) {
-        File dir = downloadsDirectory();
-        File candidate = new File(dir, fileName);
-        if (!candidate.exists()) {
-            return fileName;
-        }
-        int dot = fileName.lastIndexOf('.');
-        String base = dot > 0 ? fileName.substring(0, dot) : fileName;
-        String ext = dot > 0 ? fileName.substring(dot) : "";
-        for (int i = 2; i < 1000; i++) {
-            String next = base + " (" + i + ")" + ext;
-            if (!new File(dir, next).exists()) {
-                return next;
-            }
-        }
-        return base + " (" + System.currentTimeMillis() + ")" + ext;
     }
 
     /* ---------------------------------------------------------- log wiring */
